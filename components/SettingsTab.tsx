@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
 import { clearReceipts } from "@/lib/db";
 import type { Settings } from "@/lib/types";
-import { ChevronIcon, DownloadIcon, ImportIcon, InfoIcon, ShareIcon, TrashIcon } from "./icons";
+import { ChevronIcon, UploadIcon, ImportIcon, InfoIcon, ShareIcon, TrashIcon } from "./icons";
 
 export default function SettingsTab({
   settings,
@@ -119,7 +119,7 @@ export default function SettingsTab({
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         <div className="btn-grid">
           <button className="btn" disabled={busy} onClick={doExport}>
-            <DownloadIcon /> Export
+            <UploadIcon /> Export
           </button>
           {canShare && (
             <button className="btn" disabled={busy} onClick={doShare}>
