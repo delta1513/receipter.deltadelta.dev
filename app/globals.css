@@ -217,3 +217,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 @media (hover: hover) {
   .tip:hover .tip-pop, .tip-btn:focus-visible + .tip-pop { opacity: 1; transform: none; }
 }
+.list > .empty { margin-right: -30px; } /* cancel the year-bar gutter so it is centred on screen */
+
+/* Install card */
+.installed { display: flex; align-items: center; gap: 8px; margin: 0; }
+.installed svg { color: var(--accent); }
+.install-help { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 0.88rem; line-height: 1.45; }
+.btn.on { border-color: var(--accent); color: var(--accent); }
+.btn-grid .btn { white-space: nowrap; }
+.btn svg { flex-shrink: 0; }

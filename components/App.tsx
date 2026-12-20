@@ -1,5 +1,6 @@
 "use client";
 
+import { listenForInstallPrompt } from "@/lib/install";
 import { useCallback, useEffect, useState } from "react";
 import CameraTab from "./CameraTab";
 import StorageTab from "./StorageTab";
@@ -30,6 +31,7 @@ export default function App() {
       if (first) setWelcome(true);
     });
     void requestPersistence();
+    listenForInstallPrompt();
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }

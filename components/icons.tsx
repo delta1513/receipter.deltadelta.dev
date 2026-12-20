@@ -121,3 +121,18 @@ export const ChevronIcon = (p: P) => (
     <path d="m9 6 6 6-6 6" />
   </Svg>
 );
+
+export const HomeScreenIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+    <path d="M10.5 18.5h3" />
+    <path d="M12 7v7M8.5 10.5h7" />
+  </Svg>
+);
+
+export const BookmarkIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" />
+    <path d="M12 7.5v5M9.5 10h5" />
+  </Svg>
+);

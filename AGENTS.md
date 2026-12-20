@@ -69,6 +69,8 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `components/CameraTab.tsx` | Camera flow: upload or capture, confirm, process, success |
 | `components/StorageTab.tsx` | Saved receipts: search, month groups, year sidebar |
 | `components/SettingsTab.tsx` | Settings, export, import, share, clear storage |
+| `components/InstallCard.tsx` | Settings card: add to home screen, or bookmark |
+| `components/Tip.tsx` | Help icon. It shows a tooltip on hover, focus, or tap. Use it for help text in Settings. |
 | `components/icons.tsx` | All SVG icons |
 | `lib/pipeline.worker.ts` | Web Worker: OCR, crop, binary search on compression quality |
 | `lib/ocr.ts` | PaddleOCR (PP-OCRv4) on ONNX Runtime Web. Used by the worker only. |
@@ -78,6 +80,7 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `lib/db.ts` | IndexedDB access (`idb`) and `navigator.storage.persist()` |
 | `lib/backup.ts` | Export and import of one JSON file (images as base64) |
 | `lib/settings.ts` | Settings in `localStorage` and theme apply |
+| `lib/install.ts` | Keeps the browser install prompt. Detects the platform and the installed state. |
 | `lib/types.ts` | Shared types |
 | `scripts/copy-assets.mjs` | Copies OCR models and ONNX Runtime files from `node_modules/` to `public/models/` and `public/ort/`. Runs as `predev` and `prebuild`. |
 | `public/sw.js` | Service worker. Caches the app shell, models, and wasm files. |

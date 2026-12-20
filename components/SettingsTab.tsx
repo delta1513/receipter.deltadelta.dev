@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
 import { clearReceipts } from "@/lib/db";
 import type { Settings } from "@/lib/types";
+import InstallCard from "./InstallCard";
 import Tip from "./Tip";
 import { ChevronIcon, UploadIcon, ImportIcon, InfoIcon, ShareIcon, TrashIcon } from "./icons";
 
@@ -124,6 +125,8 @@ export default function SettingsTab({
           </button>
         </div>
       </div>
+
+      <InstallCard toast={toast} />
 
       <div className="panel">
         <button className="btn danger wide" onClick={() => setConfirmClear(true)}>
