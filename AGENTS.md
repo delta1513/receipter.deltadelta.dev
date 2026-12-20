@@ -98,6 +98,8 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 
 ## 3.1 Architecture rules for Receipter
 
+Receipter is a free and open-source receipt tracker. It works offline. It stores receipt photos on the device in the smallest size that is still clear. The user can search the text of the receipts. The source code is at https://github.com/delta1513/receipter.deltadelta.dev. The file `public/llms.txt` describes the app for AI agents. Update it when you add a page or a feature.
+
 - Receipter is a PWA that stores receipts on the device only. There is no server and no account.
 - The capture flow has no OCR. The worker encodes the original photo once at quality 20. The user sees the result in the top bar with its quality and its size. The quality steps are 5, 10, 20, 40, 60, 80. Less compression encodes the original again at the next higher step. More compression encodes it at the next lower step. Each step is encoded one time and kept. The Retake button in the top bar returns to capture. Check saves the shown image to IndexedDB with `quality` set and without `ocr`.
 - A receipt without the `ocr` field is pending. `ocr: "done"` means text was found. `ocr: "none"` means OCR ran and found no text. Records that have text but no `ocr` field are `done` (the IndexedDB upgrade to version 2 and the backup import set it).

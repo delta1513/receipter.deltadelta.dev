@@ -1,6 +1,10 @@
+<p align="center"><img src="public/icons/icon-192.png" alt="Receipter icon" width="96" height="96"></p>
+
 # Receipter
 
-Receipter is an installable web app (PWA) that keeps your receipts on your own device. There is no account and nothing is uploaded.
+Receipter is a free, open-source, offline-first receipt tracker. It is an installable web app (PWA) that keeps your receipts on your own device, stores the photos as small as it can, and lets you search the text on them to find a receipt when you need it. There is no account and nothing is uploaded.
+
+Live site: https://receipter.deltadelta.dev · Source: https://github.com/delta1513/receipter.deltadelta.dev · For AI agents: [`/llms.txt`](public/llms.txt)
 
 1. Take a photo of a receipt, or upload one.
 2. The photo is compressed to AVIF (Squoosh codecs, jSquash) at 20% quality. Press Less compression to raise the quality or More compression to lower it, until the photo looks good. Press the check to save.
