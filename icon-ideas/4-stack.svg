@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#2f6f5e"/>
+  <!-- back receipt -->
+  <path d="M150 66 H372 V380 L350 358 L328 380 L306 358 L284 380 L262 358 L240 380 L218 358 L196 380 L174 358 L150 380 Z" fill="#5fb89f" opacity="0.55" transform="translate(0 0)"/>
+  <!-- middle receipt -->
+  <path d="M118 104 H394 V420 L370 396 L344 420 L318 396 L292 420 L266 396 L240 420 L214 396 L188 420 L162 396 L118 420 Z" fill="#5fb89f"/>
+  <!-- front receipt -->
+  <path d="M86 146 H426 V462 L398 434 L370 462 L342 434 L314 462 L286 434 L258 462 L230 434 L202 462 L174 434 L146 462 L118 434 L86 462 Z" fill="#ffffff"/>
+  <!-- bold lines on front receipt -->
+  <rect x="130" y="196" width="252" height="28" rx="14" fill="#2f6f5e"/>
+  <rect x="130" y="256" width="252" height="28" rx="14" fill="#2f6f5e" opacity="0.55"/>
+  <rect x="130" y="316" width="150" height="28" rx="14" fill="#2f6f5e" opacity="0.55"/>
+</svg>
