@@ -1,62 +1,52 @@
-// Main-thread handle for the pipeline worker. Cancelling terminates the worker.
-import type { EncodeResult, ProcessResult, WorkerIn, WorkerOut } from "./types";
+// Main-thread handles for the pipeline workers.
+// The capture worker encodes images. The OCR worker reads stored receipts in the background.
+// They are separate so that leaving the Camera tab (which cancels the capture worker) never stops the OCR queue.
+import type { EncodeResult, OcrJobResult, WorkerIn, WorkerOut } from "./types";
 
-let worker: Worker | null = null;
+let captureWorker: Worker | null = null;
+let ocrWorker: Worker | null = null;
 
-function getWorker() {
-  worker ??= new Worker(new URL("./pipeline.worker.ts", import.meta.url), { type: "module" });
-  return worker;
-}
-
-export function warmUp() {
-  getWorker().postMessage({ type: "warm" } satisfies WorkerIn);
-}
+const make = () => new Worker(new URL("./pipeline.worker.ts", import.meta.url), { type: "module" });
 
 export function cancelProcessing() {
-  worker?.terminate();
-  worker = null;
+  captureWorker?.terminate();
+  captureWorker = null;
 }
 
-export function processImage(
-  blob: Blob,
-  opts: { autoCrop: boolean; tolerance: number },
-  onProgress: (text: string) => void,
-): Promise<ProcessResult> {
+type ResultOf<T extends "encoded" | "ocred"> = Extract<WorkerOut, { type: T }> extends { result: infer R } ? R : never;
+
+function request<T extends "encoded" | "ocred">(w: Worker, msg: WorkerIn, type: T, onFail: () => void): Promise<ResultOf<T>> {
   return new Promise((resolve, reject) => {
-    const w = getWorker();
     const done = () => {
       w.removeEventListener("message", onMsg);
       w.removeEventListener("error", onErr);
     };
     const onMsg = (e: MessageEvent<WorkerOut>) => {
       const m = e.data;
-      if (m.type === "progress") onProgress(m.text);
-      else if (m.type === "done") { done(); resolve(m.result); }
+      if (m.type === type) { done(); resolve((m as unknown as { result: ResultOf<T> }).result); }
       else if (m.type === "error") { done(); reject(new Error(m.message)); }
     };
-    const onErr = (e: ErrorEvent) => { done(); reject(new Error(e.message || "Worker failed")); };
+    const onErr = (e: ErrorEvent) => { done(); onFail(); reject(new Error(e.message || "Worker failed")); };
     w.addEventListener("message", onMsg);
     w.addEventListener("error", onErr);
-    w.postMessage({ type: "process", blob, ...opts } satisfies WorkerIn);
+    w.postMessage(msg);
   });
 }
 
 /** Encode the original image once at the given quality (1 to 100) in the worker. */
 export function encodeImage(blob: Blob, quality: number): Promise<EncodeResult> {
-  return new Promise((resolve, reject) => {
-    const w = getWorker();
-    const done = () => {
-      w.removeEventListener("message", onMsg);
-      w.removeEventListener("error", onErr);
-    };
-    const onMsg = (e: MessageEvent<WorkerOut>) => {
-      const m = e.data;
-      if (m.type === "encoded") { done(); resolve(m.result); }
-      else if (m.type === "error") { done(); reject(new Error(m.message)); }
-    };
-    const onErr = (e: ErrorEvent) => { done(); reject(new Error(e.message || "Worker failed")); };
-    w.addEventListener("message", onMsg);
-    w.addEventListener("error", onErr);
-    w.postMessage({ type: "encode", blob, quality } satisfies WorkerIn);
-  });
+  captureWorker ??= make();
+  return request(captureWorker, { type: "encode", blob, quality }, "encoded", () => { captureWorker = null; });
+}
+
+/** Find the text of a stored receipt image. Crops to the text when `autoCrop` is on and the crop is smaller. */
+export function ocrImage(blob: Blob, autoCrop: boolean, quality: number): Promise<OcrJobResult> {
+  ocrWorker ??= make();
+  return request(ocrWorker, { type: "ocr", blob, autoCrop, quality }, "ocred", () => { ocrWorker?.terminate(); ocrWorker = null; });
+}
+
+/** Free the OCR worker (and its models) when the queue is empty. */
+export function releaseOcrWorker() {
+  ocrWorker?.terminate();
+  ocrWorker = null;
 }

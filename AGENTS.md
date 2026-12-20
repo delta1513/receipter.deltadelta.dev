@@ -73,14 +73,14 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `components/InstallCard.tsx` | Settings card: add to home screen, or bookmark |
 | `components/Tip.tsx` | Help icon. It shows a tooltip on hover, focus, or tap. Use it for help text in Settings. |
 | `components/icons.tsx` | All SVG icons |
-| `lib/pipeline.worker.ts` | Web Worker: OCR, crop, binary search on compression quality (AI method). Also one plain encode at a given quality (Progressive method). |
+| `lib/pipeline.worker.ts` | Web Worker: one plain encode at a given quality (capture), and background OCR of a stored receipt (find text, crop if smaller, read text). |
 | `lib/ocr.ts` | PaddleOCR (PP-OCRv4) on ONNX Runtime Web. Used by the worker only. |
+| `lib/ocrQueue.ts` | Background OCR queue. Starts at app start and after each save. Handles one receipt at a time and tells the Storage tab about each change. |
 | `lib/codec.ts` | jSquash AVIF and WebP wrappers. Used by the worker only. |
-| `lib/match.ts` | Text comparison (numbers must match, Levenshtein ratio) |
 | `lib/processor.ts` | Main-thread handle for the worker. Cancel terminates the worker. |
 | `lib/db.ts` | IndexedDB access (`idb`) and `navigator.storage.persist()` |
 | `lib/backup.ts` | Export and import of one JSON file (images as base64) |
-| `lib/settings.ts` | Settings in `localStorage`, theme apply, and `EXPERIMENTAL_FLAGS` (the one place that defines experimental flags) |
+| `lib/settings.ts` | Settings in `localStorage` (auto-crop, theme) and theme apply. Old stored keys are ignored. |
 | `lib/install.ts` | Keeps the browser install prompt. Detects the platform and the installed state. |
 | `lib/types.ts` | Shared types |
 | `scripts/copy-assets.mjs` | Copies OCR models and ONNX Runtime files from `node_modules/` to `public/models/` and `public/ort/`. Runs as `predev` and `prebuild`. |
@@ -99,14 +99,12 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 ## 3.1 Architecture rules for Receipter
 
 - Receipter is a PWA that stores receipts on the device only. There is no server and no account.
-- The pipeline is: OCR the photo, crop to the text boxes plus a margin, binary search the AVIF quality, save to IndexedDB.
-- There are two compression methods. The setting `experimental.compressionMethod` chooses one. The default is `progressive`.
-- Method `ai` is the pipeline above. Do not change it when you work on `progressive`.
-- Method `progressive` has no OCR. The quality levels are 5, 10, 20, 40, 60, 80. The worker encodes the original photo at quality 5 first. The user sees the result in the top bar with its quality, its size, and the size change against the original. The top bar has a Retake button that returns to capture. Less compression moves to the next higher level. More compression moves to the next lower level. Each button is disabled at its end. The app keeps each encoded level, so a level that the user visited shows at once. Check saves the shown image to IndexedDB. Receipts saved this way have an empty `text`, so search does not find them.
-- To add an experimental flag: add the type in `lib/types.ts` and one entry in `EXPERIMENTAL_FLAGS` in `lib/settings.ts`. The Experimental card in Settings draws the control by itself.
+- The capture flow has no OCR. The worker encodes the original photo once at quality 5. The user sees the result in the top bar with its quality and its size. Less compression encodes the original again at the next quality in 5, 10, 20, 40, 60, 80. More compression shows the previous image. At the first image, the Retake button returns to capture. Check saves the shown image to IndexedDB with `quality` set and without `ocr`.
+- A receipt without the `ocr` field is pending. `ocr: "done"` means text was found. `ocr: "none"` means OCR ran and found no text. Records that have text but no `ocr` field are `done` (the IndexedDB upgrade to version 2 and the backup import set it).
+- The background OCR (`lib/ocrQueue.ts`) reads pending receipts one at a time in a separate worker (not the capture worker). For each receipt the worker finds the text boxes. If Auto-crop is on and there are boxes, it crops to the boxes plus a margin and encodes again at the stored `quality` (60 if missing). The app keeps the crop only if the new file is smaller, and then updates image, thumbnail, width, height, and bytes. Then the worker reads the text. The queue saves after each receipt. A receipt that fails stays pending and the queue does not try it again in the same session.
+- The Storage tab draws an OCR pill on each card: blue spinner (pending), green check (done), red X (none). It listens to `onReceiptUpdated` for live changes.
 - Sort and group receipts by `receiptDate()` from `lib/types.ts`. It uses `date` (set by the user) and falls back to `createdAt` (the save time).
 - All heavy work runs in `lib/pipeline.worker.ts`. Do not run OCR or codecs on the main thread.
-- A candidate image passes only if every number of the baseline text is in the candidate text, and the text similarity is at least the tolerance setting.
 - ONNX Runtime Web loads from `/ort/` at run time with `import(/* webpackIgnore: true */ ...)`. The models load from `/models/`. Do not bundle them.
 - Use the single-thread AVIF encoder. The multi-thread encoder needs cross-origin isolation, which this host does not give.
 - Each file in `out/` must be smaller than 25 MiB. The largest file is `ort-wasm-simd-threaded.wasm` at about 14 MiB.

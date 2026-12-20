@@ -1,19 +1,14 @@
-// Worker: OCR the photo, crop it, and find the smallest AVIF whose OCR text still matches.
+// Worker: plain encode at a given quality (capture), and background OCR with optional crop (stored receipts).
 import { loadOcr, runOcr, toCanvas } from "./ocr";
 import { decodeAvif, encodeAvif, encodeWebp } from "./codec";
-import { matches } from "./match";
-import type { WorkerIn, WorkerOut, ProcessResult, EncodeResult } from "./types";
+import type { WorkerIn, WorkerOut, EncodeResult, OcrJobResult } from "./types";
 
 const MAX_SIDE = 2400;
-const Q_MIN = 20;
-const Q_MAX = 90;
-const STEPS = 7;
 const THUMB_W = 320;
 const THUMB_MAX_H = 640;
 const MARGIN = 0.08;
 
 const post = (m: WorkerOut) => (self as unknown as Worker).postMessage(m);
-const progress = (text: string) => post({ type: "progress", text });
 
 async function loadWorkingCanvas(blob: Blob) {
   const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
@@ -50,8 +45,6 @@ function imageData(c: OffscreenCanvas) {
   return c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
 }
 
-type Candidate = { bytes: Uint8Array; mime: string; quality: number };
-
 async function thumbnail(c: OffscreenCanvas): Promise<Blob> {
   const w = Math.min(THUMB_W, c.width);
   const fullH = Math.round((c.height * w) / c.width);
@@ -68,100 +61,11 @@ async function thumbnail(c: OffscreenCanvas): Promise<Blob> {
   }
 }
 
-async function process(blob: Blob, autoCrop: boolean, tolerance: number, signal: { aborted: boolean }) {
-  progress("Loading text reader…");
-  await loadOcr();
-  progress("Reading text…");
-  const work = await loadWorkingCanvas(blob);
-  const base = await runOcr(work, signal);
-
-  let target = work;
-  if (autoCrop) {
-    progress("Cropping…");
-    target = crop(work, base.lines);
-  }
-  const data = imageData(target);
-
-  // Pick the encoder. AVIF first, WebP when AVIF is not available.
-  let useWebp = false;
-  const encode = async (q: number): Promise<Candidate> => {
-    if (!useWebp) {
-      try {
-        return { bytes: await encodeAvif(data, q), mime: "image/avif", quality: q };
-      } catch (e) {
-        console.warn("AVIF failed, using WebP", e);
-        useWebp = true;
-      }
-    }
-    return { bytes: await encodeWebp(data, q), mime: "image/webp", quality: q };
-  };
-  const ocrOf = async (cand: Candidate) => {
-    const img =
-      cand.mime === "image/avif"
-        ? await decodeAvif(cand.bytes)
-        : imageData(await bmpToCanvas(new Blob([cand.bytes as BlobPart], { type: cand.mime })));
-    return runOcr(toCanvas(img), signal);
-  };
-
-  let best: Candidate | null = null;
-  let note = "";
-  if (!base.text.trim()) {
-    progress("No text found, using standard quality…");
-    best = await encode(60);
-    note = "No text was found, so the image used a standard quality.";
-  } else {
-    let lo = Q_MIN;
-    let hi = Q_MAX;
-    for (let step = 1; step <= STEPS && lo <= hi; step++) {
-      if (signal.aborted) throw new Error("aborted");
-      const q = Math.round((lo + hi) / 2);
-      progress(`Compressing (step ${step}/${STEPS})…`);
-      const cand = await encode(q);
-      const res = await ocrOf(cand);
-      const verdict = matches(base.text, res.text, tolerance);
-      console.debug(`[receipter] step ${step} quality ${q}: ${cand.bytes.length} bytes, similarity ${verdict.similarity.toFixed(3)}, ${verdict.ok ? "pass" : "fail"}`);
-      if (verdict.ok) {
-        best = cand;
-        hi = q - 1;
-      } else {
-        lo = q + 1;
-      }
-    }
-    if (!best) {
-      progress("Saving at high quality…");
-      best = await encode(Q_MAX);
-      note = "The text could not be matched at a lower quality, so the image kept a high quality.";
-    }
-  }
-
-  progress("Saving…");
-  const thumb = await thumbnail(target);
-  const image = new Blob([best.bytes as BlobPart], { type: best.mime });
-  const result: ProcessResult = {
-    image,
-    mime: best.mime,
-    thumb,
-    text: base.text,
-    width: target.width,
-    height: target.height,
-    bytes: image.size,
-    originalBytes: blob.size,
-    quality: best.quality,
-    cropped: target !== work,
-    note,
-  };
-  return result;
-}
-
 // Progressive compression: encode the original photo once at a given quality. No OCR, no crop.
-let cachedSrc: { blob: Blob; data: ImageData; canvas: OffscreenCanvas } | null = null;
+let cachedSrc: { blob: Blob; canvas: OffscreenCanvas } | null = null;
 
-async function encodeOnce(blob: Blob, quality: number): Promise<EncodeResult> {
-  if (cachedSrc?.blob !== blob) {
-    const canvas = await loadWorkingCanvas(blob);
-    cachedSrc = { blob, canvas, data: imageData(canvas) };
-  }
-  const { data, canvas } = cachedSrc;
+async function encodeCanvas(canvas: OffscreenCanvas, quality: number): Promise<EncodeResult> {
+  const data = imageData(canvas);
   let bytes: Uint8Array;
   let mime = "image/avif";
   try {
@@ -175,27 +79,43 @@ async function encodeOnce(blob: Blob, quality: number): Promise<EncodeResult> {
   return { image, mime, thumb: await thumbnail(canvas), width: canvas.width, height: canvas.height, bytes: image.size, quality };
 }
 
-async function bmpToCanvas(b: Blob) {
-  const bmp = await createImageBitmap(b);
-  const c = new OffscreenCanvas(bmp.width, bmp.height);
-  c.getContext("2d")!.drawImage(bmp, 0, 0);
-  bmp.close();
-  return c;
+async function encodeOnce(blob: Blob, quality: number): Promise<EncodeResult> {
+  if (cachedSrc?.blob !== blob) cachedSrc = { blob, canvas: await loadWorkingCanvas(blob) };
+  return encodeCanvas(cachedSrc.canvas, quality);
 }
 
-const signal = { aborted: false };
+// Background OCR for one stored receipt: find the text, crop to it when that saves space, read the text.
+async function loadStored(blob: Blob) {
+  try {
+    return await loadWorkingCanvas(blob);
+  } catch (e) {
+    if (blob.type !== "image/avif") throw e;
+    return toCanvas(await decodeAvif(new Uint8Array(await blob.arrayBuffer())));
+  }
+}
+
+async function ocrOne(blob: Blob, autoCrop: boolean, quality: number): Promise<OcrJobResult> {
+  await loadOcr();
+  const work = await loadStored(blob);
+  const res = await runOcr(work);
+  let cropped: EncodeResult | null = null;
+  if (autoCrop && res.lines.length) {
+    const c = crop(work, res.lines);
+    if (c !== work) {
+      const r = await encodeCanvas(c, quality);
+      if (r.bytes < blob.size) cropped = r;
+    }
+  }
+  return { text: res.text, crop: cropped };
+}
+
 self.onmessage = async (e: MessageEvent<WorkerIn>) => {
   const m = e.data;
   try {
-    if (m.type === "warm") {
-      await loadOcr();
-      post({ type: "warm" });
-    } else if (m.type === "encode") {
+    if (m.type === "encode") {
       post({ type: "encoded", result: await encodeOnce(m.blob, m.quality) });
-    } else if (m.type === "process") {
-      signal.aborted = false;
-      const result = await process(m.blob, m.autoCrop, m.tolerance, signal);
-      post({ type: "done", result });
+    } else if (m.type === "ocr") {
+      post({ type: "ocred", result: await ocrOne(m.blob, m.autoCrop, m.quality) });
     }
   } catch (err) {
     post({ type: "error", message: err instanceof Error ? err.message : String(err) });

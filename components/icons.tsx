@@ -159,26 +159,10 @@ export const MoreCompressionIcon = (p: P) => (
     <path d="M10 19v-5H5" />
   </Svg>
 );
-export const FlaskIcon = (p: P) => (
-  <Svg {...p}>
-    <path d="M9.5 8.5h5" />
-    <path d="M10.5 8.5v4.6L5.2 19.6a1.4 1.4 0 0 0 1.2 2.1h11.2a1.4 1.4 0 0 0 1.2-2.1l-5.3-6.5V8.5" />
-    <path d="M7.8 16.5h8.4" />
-    <circle cx="12" cy="5.6" r="1" />
-    <circle cx="14.6" cy="3.4" r="0.8" />
-    <circle cx="10" cy="3.2" r="0.7" />
-  </Svg>
-);
 export const CropIcon = (p: P) => (
   <Svg {...p}>
     <path d="M7 3v14h14" />
     <path d="M3 7h14v14" />
-  </Svg>
-);
-export const TextScanIcon = (p: P) => (
-  <Svg {...p}>
-    <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
-    <path d="M8 9h8M8 12h8M8 15h5" />
   </Svg>
 );
 export const ThemeIcon = (p: P) => (
@@ -192,5 +176,10 @@ export const BackupIcon = (p: P) => (
     <rect x="3.5" y="4" width="17" height="5" rx="1.2" />
     <path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9" />
     <path d="M10 13h4" />
+  </Svg>
+);
+export const SpinnerIcon = (p: P) => (
+  <Svg {...p} className={`spin ${p.className ?? ""}`}>
+    <path d="M12 3a9 9 0 1 1-9 9" strokeWidth={2.6} />
   </Svg>
 );

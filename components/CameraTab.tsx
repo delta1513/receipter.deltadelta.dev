@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CameraIcon, CheckIcon, CloseIcon, LessCompressionIcon, MoreCompressionIcon, RetakeIcon, UploadIcon } from "./icons";
-import { cancelProcessing, encodeImage, processImage } from "@/lib/processor";
+import { cancelProcessing, encodeImage } from "@/lib/processor";
 import { saveReceipt } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
-import type { EncodeResult, ProcessResult, Settings } from "@/lib/types";
+import { startOcrQueue } from "@/lib/ocrQueue";
+import type { EncodeResult } from "@/lib/types";
+
+type Saved = { originalBytes: number; bytes: number };
 
 /** Progressive compression: quality levels from the most to the least compressed. The first image uses the first level. */
 const QUALITY_STEPS = [5, 10, 20, 40, 60, 80];
@@ -17,16 +20,14 @@ type Phase =
   | { kind: "idle" }
   | { kind: "live" }
   | { kind: "review"; blob: Blob; url: string; fromCamera: boolean }
-  | { kind: "processing"; url: string; status: string }
-  | { kind: "success"; result: ProcessResult }
+  | { kind: "processing"; url: string }
+  | { kind: "success"; result: Saved }
   | { kind: "error"; message: string };
 
 export default function CameraTab({
-  settings,
   active,
   onSaved,
 }: {
-  settings: Settings;
   active: boolean;
   onSaved: () => void;
 }) {
@@ -135,7 +136,7 @@ export default function CameraTab({
   const makeStep = (r: EncodeResult): Step => ({ ...r, url: URL.createObjectURL(r.image) });
 
   const startProgressive = async (blob: Blob, url: string) => {
-    setPhase({ kind: "processing", url, status: "Compressing…" });
+    setPhase({ kind: "processing", url });
     try {
       const first = makeStep(await encodeImage(blob, QUALITY_STEPS[0]));
       const steps: Step[] = [];
@@ -192,49 +193,22 @@ export default function CameraTab({
         width: cur.width,
         height: cur.height,
         bytes: cur.bytes,
+        quality: cur.quality,
       });
       onSaved();
+      void startOcrQueue();
       discardSteps();
       setPhase({
         kind: "success",
-        result: {
-          image: cur.image, mime: cur.mime, thumb: cur.thumb, text: "", width: cur.width, height: cur.height,
-          bytes: cur.bytes, originalBytes: original.size, quality: cur.quality, cropped: false, note: "",
-        },
+        result: { bytes: cur.bytes, originalBytes: original.size },
       });
     } catch (e) {
       setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
     }
   };
 
-  const accept = async () => {
-    if (phase.kind !== "review") return;
-    const { blob, url } = phase;
-    if (settings.experimental.compressionMethod === "progressive") return startProgressive(blob, url);
-    setPhase({ kind: "processing", url, status: "Starting…" });
-    try {
-      const result = await processImage(
-        blob,
-        { autoCrop: settings.autoCrop, tolerance: settings.tolerance },
-        (status) => setPhase((p) => (p.kind === "processing" ? { ...p, status } : p)),
-      );
-      await saveReceipt({
-        id: crypto.randomUUID(),
-        createdAt: Date.now(),
-        image: result.image,
-        mime: result.mime,
-        thumb: result.thumb,
-        text: result.text,
-        width: result.width,
-        height: result.height,
-        bytes: result.bytes,
-      });
-      onSaved();
-      setUrl(null);
-      setPhase({ kind: "success", result });
-    } catch (e) {
-      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
-    }
+  const accept = () => {
+    if (phase.kind === "review") void startProgressive(phase.blob, phase.url);
   };
 
   return (
@@ -329,10 +303,6 @@ export default function CameraTab({
             <div className="spinner" />
           </div>
           <h2>Working on it</h2>
-          <p className="muted">{phase.status}</p>
-          {settings.experimental.compressionMethod === "ai" && (
-            <p className="muted small">The first run downloads the text reader, so it can take a moment.</p>
-          )}
         </div>
       )}
 
@@ -347,7 +317,6 @@ export default function CameraTab({
             {phase.result.originalBytes > phase.result.bytes &&
               ` (${Math.round((1 - phase.result.bytes / phase.result.originalBytes) * 100)}% smaller)`}
           </p>
-          {phase.result.note && <p className="muted small">{phase.result.note}</p>}
           <button className="btn primary large" onClick={() => setPhase({ kind: "idle" })}>
             <CameraIcon /> Take another
           </button>

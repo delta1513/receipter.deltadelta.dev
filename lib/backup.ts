@@ -37,7 +37,9 @@ export async function importBackup(file: File): Promise<{ added: number; skipped
   let skipped = 0;
   for (const it of data.receipts) {
     if (have.has(it.id)) { skipped++; continue; }
-    await saveReceipt({ ...it, image: await fromDataUrl(it.image), thumb: await fromDataUrl(it.thumb) });
+    // Items without an OCR state wait for the background OCR, unless they already have text.
+    const ocr = it.ocr ?? (it.text?.trim() ? "done" : undefined);
+    await saveReceipt({ ...it, text: it.text ?? "", ocr, image: await fromDataUrl(it.image), thumb: await fromDataUrl(it.thumb) });
     added++;
   }
   return { added, skipped };

@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
 import { clearReceipts } from "@/lib/db";
-import { EXPERIMENTAL_FLAGS } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
 import InstallCard from "./InstallCard";
 import Tip from "./Tip";
 import {
-  BackupIcon, ChevronIcon, CropIcon, FlaskIcon, ImportIcon, InfoIcon, ShareIcon, TextScanIcon, ThemeIcon, TrashIcon, UploadIcon,
+  BackupIcon, ChevronIcon, CropIcon, ImportIcon, InfoIcon, ShareIcon, ThemeIcon, TrashIcon, UploadIcon,
 } from "./icons";
 import type { ReactNode } from "react";
 
@@ -78,7 +77,7 @@ export default function SettingsTab({
 
       <div className="panel">
         <label className="row-between">
-          <Title icon={<CropIcon size={20} />}><strong>Auto-crop</strong><Tip label="Auto-crop" text="Trim the photo to the receipt text." /></Title>
+          <Title icon={<CropIcon size={20} />}><strong>Auto-crop</strong><Tip label="Auto-crop" text="After a receipt is saved, the app reads its text in the background. With Auto-crop on, it also trims the image to the text when that makes the file smaller." /></Title>
           <input
             type="checkbox"
             className="switch"
@@ -86,22 +85,6 @@ export default function SettingsTab({
             onChange={(e) => onChange({ ...settings, autoCrop: e.target.checked })}
           />
         </label>
-
-        <div className="field">
-          <div className="row-between">
-            <Title icon={<TextScanIcon size={20} />}><strong>OCR tolerance</strong><Tip label="OCR tolerance" text="How much of the original text must still be readable after compression. Higher keeps more detail but makes bigger files. Numbers (totals, dates) must always match exactly." /></Title>
-            <span className="value">{Math.round(settings.tolerance * 100)}%</span>
-          </div>
-          <input
-            type="range"
-            min={70}
-            max={99}
-            step={1}
-            value={Math.round(settings.tolerance * 100)}
-            onChange={(e) => onChange({ ...settings, tolerance: Number(e.target.value) / 100 })}
-            aria-label="OCR tolerance"
-          />
-        </div>
 
         <div className="field">
           <Title icon={<ThemeIcon size={20} />}><strong>Theme</strong></Title>
@@ -149,30 +132,6 @@ export default function SettingsTab({
           <InfoIcon /> About <ChevronIcon className="push" />
         </Link>
       </div>
-
-      <div className="panel">
-        <Title icon={<FlaskIcon size={26} />}><strong>Experimental</strong></Title>
-        {(Object.keys(EXPERIMENTAL_FLAGS) as (keyof typeof EXPERIMENTAL_FLAGS)[]).map((key) => {
-          const flag = EXPERIMENTAL_FLAGS[key];
-          return (
-            <label key={key} className="field">
-              <span className="title-tip"><strong>{flag.label}</strong><Tip label={flag.label} text={flag.help} /></span>
-              <select
-                className="select"
-                value={settings.experimental[key]}
-                onChange={(e) =>
-                  onChange({ ...settings, experimental: { ...settings.experimental, [key]: e.target.value as Settings["experimental"][typeof key] } })
-                }
-              >
-                {flag.options.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </label>
-          );
-        })}
-      </div>
-
 
       {confirmClear && (
         <div className="modal-backdrop fade-in" role="dialog" aria-modal="true" aria-label="Confirm clear">

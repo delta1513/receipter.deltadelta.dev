@@ -7,7 +7,7 @@ import StorageTab from "./StorageTab";
 import SettingsTab from "./SettingsTab";
 import { CameraIcon, SettingsIcon, StorageIcon } from "./icons";
 import { requestPersistence } from "@/lib/db";
-import { warmUp } from "@/lib/processor";
+import { startOcrQueue } from "@/lib/ocrQueue";
 import { applyTheme, DEFAULT_SETTINGS, loadSettings, saveSettings } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
 
@@ -36,7 +36,7 @@ export default function App() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
     const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
-    idle(() => warmUp());
+    idle(() => void startOcrQueue());
   }, []);
 
   const changeSettings = (s: Settings) => {
@@ -64,7 +64,7 @@ export default function App() {
     <div className="app">
       <main className="main">
         <div className="pane" hidden={tab !== "camera"}>
-          <CameraTab key={cameraKey} settings={settings} active={tab === "camera"} onSaved={() => setVersion((v) => v + 1)} />
+          <CameraTab key={cameraKey} active={tab === "camera"} onSaved={() => setVersion((v) => v + 1)} />
         </div>
         <div className="pane" hidden={tab !== "storage"}>
           <StorageTab active={tab === "storage"} version={version} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />

@@ -4,8 +4,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteReceipt, listReceipts, setReceiptDate } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
 import { receiptDate, type Receipt } from "@/lib/types";
-import { PencilIcon, SearchIcon, StorageIcon, TrashIcon } from "./icons";
+import { onReceiptUpdated } from "@/lib/ocrQueue";
+import { CheckIcon, CloseIcon, PencilIcon, SearchIcon, SpinnerIcon, StorageIcon, TrashIcon } from "./icons";
 import { DeleteDialog, EditDialog } from "./ReceiptDialogs";
+
+function OcrPill({ state }: { state: Receipt["ocr"] }) {
+  const kind = state === "done" ? "done" : state === "none" ? "none" : "wait";
+  const label = kind === "done" ? "Text found" : kind === "none" ? "No text found" : "Reading text";
+  return (
+    <span className={`ocr-pill ${kind}`} role="img" aria-label={`OCR: ${label}`}>
+      OCR
+      {kind === "done" ? <CheckIcon size={13} /> : kind === "none" ? <CloseIcon size={13} /> : <SpinnerIcon size={13} />}
+    </span>
+  );
+}
 
 type Group = { key: string; label: string; year: number; items: Receipt[] };
 
@@ -33,6 +45,20 @@ export default function StorageTab({ active, version, onDataChanged, toast }: { 
       urls = {};
     };
   }, [active, version]);
+
+  // Live updates from the background OCR queue.
+  useEffect(
+    () =>
+      onReceiptUpdated((u) => {
+        setReceipts((list) => list && list.map((r) => (r.id === u.id ? { ...u, date: r.date } : r)));
+        setThumbs((t) => {
+          if (!t[u.id]) return t;
+          URL.revokeObjectURL(t[u.id]);
+          return { ...t, [u.id]: URL.createObjectURL(u.thumb) };
+        });
+      }),
+    [],
+  );
 
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
@@ -112,6 +138,7 @@ export default function StorageTab({ active, version, onDataChanged, toast }: { 
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={thumbs[r.id]} alt="" loading="lazy" />
                         )}
+                        <OcrPill state={r.ocr} />
                       </div>
                       <div className="card-meta">
                         <span>{new Date(receiptDate(r)).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>

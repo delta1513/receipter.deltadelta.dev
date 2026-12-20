@@ -1,27 +1,10 @@
-export type ProcessResult = {
-  image: Blob;
-  mime: string;
-  thumb: Blob;
-  text: string;
-  width: number;
-  height: number;
-  bytes: number;
-  originalBytes: number;
-  quality: number;
-  cropped: boolean;
-  note: string;
-};
-
 export type WorkerIn =
-  | { type: "warm" }
-  | { type: "process"; blob: Blob; autoCrop: boolean; tolerance: number }
-  | { type: "encode"; blob: Blob; quality: number };
+  | { type: "encode"; blob: Blob; quality: number }
+  | { type: "ocr"; blob: Blob; autoCrop: boolean; quality: number };
 
 export type WorkerOut =
-  | { type: "warm" }
-  | { type: "progress"; text: string }
-  | { type: "done"; result: ProcessResult }
   | { type: "encoded"; result: EncodeResult }
+  | { type: "ocred"; result: OcrJobResult }
   | { type: "error"; message: string };
 
 export type Receipt = {
@@ -36,6 +19,10 @@ export type Receipt = {
   width: number;
   height: number;
   bytes: number;
+  /** Encode quality (1 to 100) used at capture. Used again when the background OCR crops the image. */
+  quality?: number;
+  /** OCR state. "done": text found. "none": OCR ran and found no text. Missing: OCR has not run yet. */
+  ocr?: "done" | "none";
 };
 
 /** The date used to sort and group a receipt. */
@@ -52,16 +39,13 @@ export type EncodeResult = {
   quality: number;
 };
 
-export type CompressionMethod = "ai" | "progressive";
-
-/** Experimental feature flags. Define each flag in `EXPERIMENTAL_FLAGS` in lib/settings.ts. */
-export type ExperimentalSettings = {
-  compressionMethod: CompressionMethod;
+/** Result of the background OCR for one receipt. `crop` is set only when the cropped image is smaller. */
+export type OcrJobResult = {
+  text: string;
+  crop: EncodeResult | null;
 };
 
 export type Settings = {
   autoCrop: boolean;
-  tolerance: number; // 0.70 to 0.99
   theme: "light" | "dark" | "system";
-  experimental: ExperimentalSettings;
 };

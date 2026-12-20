@@ -6,9 +6,17 @@ interface ReceipterDB extends DBSchema {
 }
 
 const dbPromise = () =>
-  openDB<ReceipterDB>("receipter", 1, {
-    upgrade(db) {
-      db.createObjectStore("receipts", { keyPath: "id" }).createIndex("createdAt", "createdAt");
+  openDB<ReceipterDB>("receipter", 2, {
+    async upgrade(db, oldVersion, _newVersion, tx) {
+      if (oldVersion < 1) db.createObjectStore("receipts", { keyPath: "id" }).createIndex("createdAt", "createdAt");
+      if (oldVersion >= 1 && oldVersion < 2) {
+        // Receipts that already have text are done. The others wait for the background OCR.
+        let cur = await tx.objectStore("receipts").openCursor();
+        while (cur) {
+          if (cur.value.ocr === undefined && cur.value.text.trim()) await cur.update({ ...cur.value, ocr: "done" });
+          cur = await cur.continue();
+        }
+      }
     },
   });
 
@@ -46,4 +54,22 @@ export async function setReceiptDate(id: string, date: number) {
   const db = await dbPromise();
   const r = await db.get("receipts", id);
   if (r) await db.put("receipts", { ...r, date });
+}
+
+/** Receipts that the background OCR has not read yet, oldest first. */
+export async function pendingReceipts(): Promise<Receipt[]> {
+  const all = await (await dbPromise()).getAll("receipts");
+  return all.filter((r) => r.ocr === undefined).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Change fields of one receipt. Reads the latest record first, so edits made meanwhile (such as the date) are kept. */
+export async function patchReceipt(id: string, patch: Partial<Receipt>): Promise<Receipt | null> {
+  const db = await dbPromise();
+  const tx = db.transaction("receipts", "readwrite");
+  const r = await tx.store.get(id);
+  if (!r) return null;
+  const next = { ...r, ...patch };
+  await tx.store.put(next);
+  await tx.done;
+  return next;
 }
