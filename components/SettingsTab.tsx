@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
 import { clearReceipts } from "@/lib/db";
 import type { Settings } from "@/lib/types";
+import Tip from "./Tip";
 import { ChevronIcon, UploadIcon, ImportIcon, InfoIcon, ShareIcon, TrashIcon } from "./icons";
 
 export default function SettingsTab({
@@ -63,10 +64,7 @@ export default function SettingsTab({
 
       <div className="panel">
         <label className="row-between">
-          <span>
-            <strong>Auto-crop</strong>
-            <small className="muted">Trim the photo to the receipt text.</small>
-          </span>
+          <span className="title-tip"><strong>Auto-crop</strong><Tip label="Auto-crop" text="Trim the photo to the receipt text." /></span>
           <input
             type="checkbox"
             className="switch"
@@ -77,7 +75,7 @@ export default function SettingsTab({
 
         <div className="field">
           <div className="row-between">
-            <strong>OCR tolerance</strong>
+            <span className="title-tip"><strong>OCR tolerance</strong><Tip label="OCR tolerance" text="How much of the original text must still be readable after compression. Higher keeps more detail but makes bigger files. Numbers (totals, dates) must always match exactly." /></span>
             <span className="value">{Math.round(settings.tolerance * 100)}%</span>
           </div>
           <input
@@ -89,10 +87,6 @@ export default function SettingsTab({
             onChange={(e) => onChange({ ...settings, tolerance: Number(e.target.value) / 100 })}
             aria-label="OCR tolerance"
           />
-          <small className="muted">
-            How much of the original text must still be readable after compression. Higher keeps more detail but
-            makes bigger files. Numbers (totals, dates) must always match exactly.
-          </small>
         </div>
 
         <div className="field">
@@ -114,8 +108,7 @@ export default function SettingsTab({
       </div>
 
       <div className="panel">
-        <strong>Backup</strong>
-        <small className="muted">Save all receipts and their text to one file, or restore them from one.</small>
+        <span className="title-tip"><strong>Backup</strong><Tip label="Backup" text="Save all receipts and their text to one file, or restore them from one." /></span>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         <div className="btn-grid">
           <button className="btn" disabled={busy} onClick={doExport}>
