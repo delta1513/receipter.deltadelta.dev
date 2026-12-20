@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#2f6f5e"/>
+  <g stroke="#1c1c1a" stroke-width="22" stroke-linejoin="round" stroke-linecap="round">
+    <!-- jar body -->
+    <path d="M160 170 H352 V190 Q392 215 392 260 V400 Q392 446 346 446 H166 Q120 446 120 400 V260 Q120 215 160 190 Z" fill="#bfe3d6" fill-opacity="0.55"/>
+    <!-- rolled receipt -->
+    <rect x="150" y="270" width="90" height="150" rx="22" fill="#f6ecd2" transform="rotate(-12 195 345)"/>
+    <!-- crumpled receipt -->
+    <path d="M250 250 L300 232 L338 262 L330 320 L352 372 L300 410 L250 396 L232 330 Z" fill="#fbf4e0"/>
+    <!-- small rolled receipt -->
+    <rect x="300" y="330" width="62" height="92" rx="20" fill="#f6ecd2" transform="rotate(14 331 376)"/>
+    <!-- lid -->
+    <rect x="140" y="98" width="232" height="74" rx="22" fill="#f2b441"/>
+  </g>
+  <!-- highlight -->
+  <path d="M146 262 Q146 238 170 224" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
+  <!-- sparkles -->
+  <path d="M432 60 L444 92 L476 104 L444 116 L432 148 L420 116 L388 104 L420 92 Z" fill="#f2b441" stroke="#1c1c1a" stroke-width="8" stroke-linejoin="round" transform="scale(.5) translate(430 20)"/>
+  <path d="M72 70 L80 92 L102 100 L80 108 L72 130 L64 108 L42 100 L64 92 Z" fill="#fbf4e0"/>
+</svg>
