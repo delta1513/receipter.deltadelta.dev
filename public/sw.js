@@ -1,5 +1,5 @@
 // Receipter service worker: caches the app shell, the models and the wasm files so the app works offline.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `receipter-${VERSION}`;
 const PRECACHE = ["/", "/about/", "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png"];
 const HEAVY = ["/models/ch_PP-OCRv4_det_infer.onnx", "/models/ch_PP-OCRv4_rec_infer.onnx", "/models/ppocr_keys_v1.txt", "/ort/ort.wasm.min.mjs", "/ort/ort-wasm-simd-threaded.mjs", "/ort/ort-wasm-simd-threaded.wasm"];

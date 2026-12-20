@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f4f45"/>
+      <stop offset="1" stop-color="#4a2c4f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="392" cy="126" r="46" fill="#f4c97a"/>
+  <circle cx="410" cy="112" r="40" fill="#3a3a55" opacity="0.18"/>
+  <!-- far wing -->
+  <polygon points="256,270 150,120 330,215" fill="#e9dfc8"/>
+  <!-- neck + head -->
+  <polygon points="90,205 150,120 190,290" fill="#f7f1e1"/>
+  <polygon points="90,205 118,222 100,236" fill="#d9885a"/>
+  <!-- body upper -->
+  <polygon points="190,290 256,270 330,215 300,330" fill="#fffaf0"/>
+  <!-- near wing with print lines -->
+  <polygon points="256,270 330,215 440,160 300,330" fill="#f1e8d2"/>
+  <g stroke="#9c8f74" stroke-width="5" stroke-linecap="round" opacity="0.7">
+    <line x1="320" y1="262" x2="395" y2="206"/>
+    <line x1="306" y1="285" x2="380" y2="230"/>
+    <line x1="294" y1="306" x2="350" y2="264"/>
+  </g>
+  <!-- belly -->
+  <polygon points="190,290 300,330 250,400" fill="#d8cdb2"/>
+  <!-- tail with zigzag torn edge -->
+  <polygon points="300,330 250,400 330,380 350,410 372,376 396,408 410,368 430,380 400,330" fill="#e6dcc3"/>
+  <polygon points="300,330 400,330 430,380 410,368 396,408 372,376 350,410 330,380" fill="#fffaf0" opacity="0.35"/>
+</svg>
