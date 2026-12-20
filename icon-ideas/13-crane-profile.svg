@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f4f45"/><stop offset="1" stop-color="#4a2c4f"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<g stroke="#8c7d5c" stroke-width="1.5" stroke-linejoin="round">
+<!-- far wing -->
+<polygon points="256,300 330,298 352,88" fill="#d8ccb0"/>
+<polygon points="256,300 296,299 352,88" fill="#e9dfc8"/>
+<!-- tail -->
+<polygon points="316,318 352,320 458,206 444,202 436,214 428,200 418,214" fill="#e9dfc8"/>
+<polygon points="316,318 352,320 418,214" fill="#d8ccb0"/>
+<!-- neck + head -->
+<polygon points="146,324 184,322 80,150 48,184 66,168" fill="#f7f1e1"/>
+<polygon points="80,150 48,184 66,168" fill="#d8ccb0"/>
+<polygon points="184,322 146,324 80,150" fill="#fffaf0"/>
+<!-- body -->
+<polygon points="168,322 256,296 344,322 256,404" fill="#f7f1e1"/>
+<polygon points="168,322 256,296 256,404" fill="#fffaf0"/>
+<polygon points="256,296 344,322 256,404" fill="#e9dfc8"/>
+<!-- near wing -->
+<polygon points="190,316 276,300 188,84" fill="#fffaf0"/>
+<polygon points="276,300 188,84 230,308" fill="#e9dfc8"/>
+</g>
+<g stroke="#b9ab8a" stroke-width="3" stroke-linecap="round" opacity=".8">
+<line x1="190" y1="130" x2="204" y2="178"/><line x1="196" y1="165" x2="210" y2="215"/><line x1="202" y1="200" x2="216" y2="250"/>
+</g>
+</svg>
