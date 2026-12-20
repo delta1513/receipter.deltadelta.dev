@@ -73,14 +73,14 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `components/InstallCard.tsx` | Settings card: add to home screen, or bookmark |
 | `components/Tip.tsx` | Help icon. It shows a tooltip on hover, focus, or tap. Use it for help text in Settings. |
 | `components/icons.tsx` | All SVG icons |
-| `lib/pipeline.worker.ts` | Web Worker: OCR, crop, binary search on compression quality |
+| `lib/pipeline.worker.ts` | Web Worker: OCR, crop, binary search on compression quality (AI method). Also one plain encode at a given quality (Progressive method). |
 | `lib/ocr.ts` | PaddleOCR (PP-OCRv4) on ONNX Runtime Web. Used by the worker only. |
 | `lib/codec.ts` | jSquash AVIF and WebP wrappers. Used by the worker only. |
 | `lib/match.ts` | Text comparison (numbers must match, Levenshtein ratio) |
 | `lib/processor.ts` | Main-thread handle for the worker. Cancel terminates the worker. |
 | `lib/db.ts` | IndexedDB access (`idb`) and `navigator.storage.persist()` |
 | `lib/backup.ts` | Export and import of one JSON file (images as base64) |
-| `lib/settings.ts` | Settings in `localStorage` and theme apply |
+| `lib/settings.ts` | Settings in `localStorage`, theme apply, and `EXPERIMENTAL_FLAGS` (the one place that defines experimental flags) |
 | `lib/install.ts` | Keeps the browser install prompt. Detects the platform and the installed state. |
 | `lib/types.ts` | Shared types |
 | `scripts/copy-assets.mjs` | Copies OCR models and ONNX Runtime files from `node_modules/` to `public/models/` and `public/ort/`. Runs as `predev` and `prebuild`. |
@@ -100,6 +100,10 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 
 - Receipter is a PWA that stores receipts on the device only. There is no server and no account.
 - The pipeline is: OCR the photo, crop to the text boxes plus a margin, binary search the AVIF quality, save to IndexedDB.
+- There are two compression methods. The setting `experimental.compressionMethod` chooses one. The default is `progressive`.
+- Method `ai` is the pipeline above. Do not change it when you work on `progressive`.
+- Method `progressive` has no OCR. The worker encodes the original photo once at quality 80. The user sees the result with its quality and size. Compress encodes the original again at the next quality in 80, 60, 40, 20, 10, 5. Back shows the previous image. At the first image, Back returns to capture. Check saves the shown image to IndexedDB. Receipts saved this way have an empty `text`, so search does not find them.
+- To add an experimental flag: add the type in `lib/types.ts` and one entry in `EXPERIMENTAL_FLAGS` in `lib/settings.ts`. The Experimental card in Settings draws the control by itself.
 - Sort and group receipts by `receiptDate()` from `lib/types.ts`. It uses `date` (set by the user) and falls back to `createdAt` (the save time).
 - All heavy work runs in `lib/pipeline.worker.ts`. Do not run OCR or codecs on the main thread.
 - A candidate image passes only if every number of the baseline text is in the candidate text, and the text similarity is at least the tolerance setting.

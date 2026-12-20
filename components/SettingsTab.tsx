@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
 import { clearReceipts } from "@/lib/db";
+import { EXPERIMENTAL_FLAGS } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
 import InstallCard from "./InstallCard";
 import Tip from "./Tip";
@@ -106,6 +107,29 @@ export default function SettingsTab({
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="panel">
+        <strong>Experimental</strong>
+        {(Object.keys(EXPERIMENTAL_FLAGS) as (keyof typeof EXPERIMENTAL_FLAGS)[]).map((key) => {
+          const flag = EXPERIMENTAL_FLAGS[key];
+          return (
+            <label key={key} className="field">
+              <span className="title-tip"><strong>{flag.label}</strong><Tip label={flag.label} text={flag.help} /></span>
+              <select
+                className="select"
+                value={settings.experimental[key]}
+                onChange={(e) =>
+                  onChange({ ...settings, experimental: { ...settings.experimental, [key]: e.target.value as Settings["experimental"][typeof key] } })
+                }
+              >
+                {flag.options.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
       </div>
 
       <div className="panel">

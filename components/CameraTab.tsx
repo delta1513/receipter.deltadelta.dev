@@ -1,13 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CameraIcon, CheckIcon, RetakeIcon, UploadIcon } from "./icons";
-import { cancelProcessing, processImage } from "@/lib/processor";
+import { BackIcon, CameraIcon, CheckIcon, CompressIcon, RetakeIcon, UploadIcon } from "./icons";
+import { cancelProcessing, encodeImage, processImage } from "@/lib/processor";
 import { saveReceipt } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
-import type { ProcessResult, Settings } from "@/lib/types";
+import type { EncodeResult, ProcessResult, Settings } from "@/lib/types";
+
+/** Progressive compression: quality of the first image, and the steps after it. */
+const FIRST_QUALITY = 80;
+const QUALITY_STEPS = [80, 60, 40, 20, 10, 5];
+
+type Step = EncodeResult & { url: string };
 
 type Phase =
+  | { kind: "progressive"; original: Blob; steps: Step[]; busy: boolean }
   | { kind: "idle" }
   | { kind: "live" }
   | { kind: "review"; blob: Blob; url: string; fromCamera: boolean }
@@ -30,6 +37,7 @@ export default function CameraTab({
   const uploadRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<string | null>(null);
+  const stepsRef = useRef<Step[]>([]);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -48,6 +56,7 @@ export default function CameraTab({
       stopStream();
       cancelProcessing();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      stepsRef.current.forEach((s) => URL.revokeObjectURL(s.url));
     },
     [stopStream],
   );
@@ -115,9 +124,98 @@ export default function CameraTab({
     if (again) void openCamera();
   };
 
+  const setSteps = (steps: Step[]) => {
+    stepsRef.current = steps;
+  };
+
+  const discardSteps = () => {
+    stepsRef.current.forEach((s) => URL.revokeObjectURL(s.url));
+    setSteps([]);
+  };
+
+  const makeStep = (r: EncodeResult): Step => ({ ...r, url: URL.createObjectURL(r.image) });
+
+  const startProgressive = async (blob: Blob, url: string) => {
+    setPhase({ kind: "processing", url, status: "Compressing…" });
+    try {
+      const first = makeStep(await encodeImage(blob, FIRST_QUALITY));
+      setSteps([first]);
+      setUrl(null);
+      setPhase({ kind: "progressive", original: blob, steps: [first], busy: false });
+    } catch (e) {
+      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+    }
+  };
+
+  const nextQuality = (steps: Step[]) => {
+    const i = QUALITY_STEPS.indexOf(steps[steps.length - 1].quality);
+    return QUALITY_STEPS[i + 1] as number | undefined;
+  };
+
+  const compressMore = async () => {
+    if (phase.kind !== "progressive" || phase.busy) return;
+    const { original, steps } = phase;
+    const q = nextQuality(steps);
+    if (q === undefined) return;
+    setPhase({ ...phase, busy: true });
+    try {
+      const next = [...steps, makeStep(await encodeImage(original, q))];
+      setSteps(next);
+      setPhase({ kind: "progressive", original, steps: next, busy: false });
+    } catch (e) {
+      discardSteps();
+      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+    }
+  };
+
+  const stepBack = () => {
+    if (phase.kind !== "progressive" || phase.busy) return;
+    if (phase.steps.length <= 1) {
+      discardSteps();
+      setPhase({ kind: "idle" });
+      return;
+    }
+    const steps = phase.steps.slice(0, -1);
+    URL.revokeObjectURL(phase.steps[phase.steps.length - 1].url);
+    setSteps(steps);
+    setPhase({ ...phase, steps });
+  };
+
+  const saveProgressive = async () => {
+    if (phase.kind !== "progressive" || phase.busy) return;
+    const { original, steps } = phase;
+    const cur = steps[steps.length - 1];
+    setPhase({ ...phase, busy: true });
+    try {
+      await saveReceipt({
+        id: crypto.randomUUID(),
+        createdAt: Date.now(),
+        image: cur.image,
+        mime: cur.mime,
+        thumb: cur.thumb,
+        text: "",
+        width: cur.width,
+        height: cur.height,
+        bytes: cur.bytes,
+      });
+      onSaved();
+      discardSteps();
+      setPhase({
+        kind: "success",
+        result: {
+          image: cur.image, mime: cur.mime, thumb: cur.thumb, text: "", width: cur.width, height: cur.height,
+          bytes: cur.bytes, originalBytes: original.size, quality: cur.quality, cropped: false, note: "",
+        },
+      });
+    } catch (e) {
+      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+    }
+  };
+
   const accept = async () => {
     if (phase.kind !== "review") return;
     const { blob, url } = phase;
+    if (settings.experimental.compressionMethod === "progressive") return startProgressive(blob, url);
     setPhase({ kind: "processing", url, status: "Starting…" });
     try {
       const result = await processImage(
@@ -187,6 +285,43 @@ export default function CameraTab({
         </div>
       )}
 
+      {phase.kind === "progressive" && (() => {
+        const cur = phase.steps[phase.steps.length - 1];
+        const saved = Math.round((1 - cur.bytes / phase.original.size) * 100);
+        const canCompress = nextQuality(phase.steps) !== undefined;
+        return (
+          <div className="pg fade-in">
+            <div className="pg-stage">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cur.url} alt="Compressed receipt" />
+              <div className="pg-bar" aria-live="polite">
+                <span>Quality {cur.quality}%</span>
+                <span>
+                  {formatBytes(cur.bytes)}
+                  {saved !== 0 && ` (${saved > 0 ? "−" : "+"}${Math.abs(saved)}%)`}
+                </span>
+              </div>
+              {phase.busy && (
+                <div className="pg-busy" role="status" aria-label="Compressing">
+                  <div className="spinner" />
+                </div>
+              )}
+            </div>
+            <div className="pg-actions">
+              <button className="btn" onClick={stepBack} disabled={phase.busy} aria-label={phase.steps.length > 1 ? "Back to previous image" : "Back to capture"}>
+                <BackIcon /> Back
+              </button>
+              <button className="btn primary" onClick={saveProgressive} disabled={phase.busy} aria-label="Save">
+                <CheckIcon /> Save
+              </button>
+              <button className="btn" onClick={compressMore} disabled={phase.busy || !canCompress} aria-label="Compress more">
+                <CompressIcon /> Compress
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {phase.kind === "processing" && (
         <div className="center fade-in" role="status">
           <div className="thumb-spin">
@@ -196,7 +331,9 @@ export default function CameraTab({
           </div>
           <h2>Working on it</h2>
           <p className="muted">{phase.status}</p>
-          <p className="muted small">The first run downloads the text reader, so it can take a moment.</p>
+          {settings.experimental.compressionMethod === "ai" && (
+            <p className="muted small">The first run downloads the text reader, so it can take a moment.</p>
+          )}
         </div>
       )}
 

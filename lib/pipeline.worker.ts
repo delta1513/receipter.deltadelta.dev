@@ -2,7 +2,7 @@
 import { loadOcr, runOcr, toCanvas } from "./ocr";
 import { decodeAvif, encodeAvif, encodeWebp } from "./codec";
 import { matches } from "./match";
-import type { WorkerIn, WorkerOut, ProcessResult } from "./types";
+import type { WorkerIn, WorkerOut, ProcessResult, EncodeResult } from "./types";
 
 const MAX_SIDE = 2400;
 const Q_MIN = 20;
@@ -153,6 +153,28 @@ async function process(blob: Blob, autoCrop: boolean, tolerance: number, signal:
   return result;
 }
 
+// Progressive compression: encode the original photo once at a given quality. No OCR, no crop.
+let cachedSrc: { blob: Blob; data: ImageData; canvas: OffscreenCanvas } | null = null;
+
+async function encodeOnce(blob: Blob, quality: number): Promise<EncodeResult> {
+  if (cachedSrc?.blob !== blob) {
+    const canvas = await loadWorkingCanvas(blob);
+    cachedSrc = { blob, canvas, data: imageData(canvas) };
+  }
+  const { data, canvas } = cachedSrc;
+  let bytes: Uint8Array;
+  let mime = "image/avif";
+  try {
+    bytes = await encodeAvif(data, quality);
+  } catch (e) {
+    console.warn("AVIF failed, using WebP", e);
+    bytes = await encodeWebp(data, quality);
+    mime = "image/webp";
+  }
+  const image = new Blob([bytes as BlobPart], { type: mime });
+  return { image, mime, thumb: await thumbnail(canvas), width: canvas.width, height: canvas.height, bytes: image.size, quality };
+}
+
 async function bmpToCanvas(b: Blob) {
   const bmp = await createImageBitmap(b);
   const c = new OffscreenCanvas(bmp.width, bmp.height);
@@ -168,6 +190,8 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
     if (m.type === "warm") {
       await loadOcr();
       post({ type: "warm" });
+    } else if (m.type === "encode") {
+      post({ type: "encoded", result: await encodeOnce(m.blob, m.quality) });
     } else if (m.type === "process") {
       signal.aborted = false;
       const result = await process(m.blob, m.autoCrop, m.tolerance, signal);

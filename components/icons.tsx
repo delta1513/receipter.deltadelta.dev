@@ -143,3 +143,8 @@ export const PencilIcon = (p: P) => (
     <path d="M13.5 6.5l4 4" />
   </Svg>
 );
+export const CompressIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+  </Svg>
+);
