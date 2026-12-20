@@ -2,7 +2,7 @@
 
 > A no-account, installable web app (PWA) that stores receipts on the user's device. Photos are read with PaddleOCR and compressed with AVIF in the browser. Nothing leaves the device.
 
-Receipter is for people who want to keep receipts without an account or a cloud service. The user takes or uploads a photo. The app reads the text, crops the image, and finds the smallest AVIF quality that keeps the text (and all numbers) readable. The default Progressive method saves at 80% quality and lets the user compress further step by step. Settings has an Experimental option to switch to the AI method. Receipts are saved in IndexedDB. The user can browse them by month and year, search the text, and export or import a backup file in Settings.
+Receipter is for people who want to keep receipts without an account or a cloud service. The user takes or uploads a photo. The app reads the text, crops the image, and finds the smallest AVIF quality that keeps the text (and all numbers) readable. The default Progressive method starts at 5% quality and lets the user raise the quality step by step (Less compression) or lower it again (More compression). Settings has an Experimental option to switch to the AI method. Receipts are saved in IndexedDB. The user can browse them by month and year, search the text, and export or import a backup file in Settings.
 
 The site is a single-page app at the home page with three tabs (Camera, Storage, Settings) and an About page.
 

@@ -200,6 +200,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 
 /* Help tooltip */
 .title-tip { display: inline-flex; align-items: center; gap: 6px; }
+.title-icon { display: inline-flex; color: var(--accent); margin-right: 2px; }
 .panel { position: relative; }
 .tip { display: inline-flex; }
 .tip-btn {
@@ -252,13 +253,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .pg-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .pg-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .pg-bar {
-  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px; color: #fff; font-weight: 600; font-size: 0.95rem;
+  position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px; color: #fff; font-weight: 600; font-size: 0.95rem;
   background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
 }
+.pg-bar .pg-info { flex: 1; display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
+.pg-retake {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 8px; border-radius: 999px; flex: none;
+  background: rgba(255, 255, 255, 0.16); border: 0; color: #fff; font: inherit; font-size: 0.85rem; font-weight: 600;
+}
+.pg-retake:disabled { opacity: 0.5; }
 .pg-busy { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
 .pg-actions {
-  display: flex; gap: 10px; padding: 12px 14px; background: var(--bg);
+  display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 10px; padding: 12px 14px; background: var(--bg);
   border-top: 1px solid var(--border);
 }
-.pg-actions .btn { flex: 1; min-width: 0; padding-left: 10px; padding-right: 10px; gap: 6px; }
+.pg-actions .btn { min-width: 0; padding: 10px 6px; gap: 6px; flex-direction: column; font-size: 0.8rem; line-height: 1.15; text-align: center; }
+.pg-actions .btn.primary svg { stroke-width: 2.6; }

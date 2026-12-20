@@ -8,7 +8,19 @@ import { EXPERIMENTAL_FLAGS } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
 import InstallCard from "./InstallCard";
 import Tip from "./Tip";
-import { ChevronIcon, UploadIcon, ImportIcon, InfoIcon, ShareIcon, TrashIcon } from "./icons";
+import {
+  BackupIcon, ChevronIcon, CropIcon, FlaskIcon, ImportIcon, InfoIcon, ShareIcon, TextScanIcon, ThemeIcon, TrashIcon, UploadIcon,
+} from "./icons";
+import type { ReactNode } from "react";
+
+function Title({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="title-tip">
+      <span className="title-icon">{icon}</span>
+      {children}
+    </span>
+  );
+}
 
 export default function SettingsTab({
   settings,
@@ -66,7 +78,7 @@ export default function SettingsTab({
 
       <div className="panel">
         <label className="row-between">
-          <span className="title-tip"><strong>Auto-crop</strong><Tip label="Auto-crop" text="Trim the photo to the receipt text." /></span>
+          <Title icon={<CropIcon size={20} />}><strong>Auto-crop</strong><Tip label="Auto-crop" text="Trim the photo to the receipt text." /></Title>
           <input
             type="checkbox"
             className="switch"
@@ -77,7 +89,7 @@ export default function SettingsTab({
 
         <div className="field">
           <div className="row-between">
-            <span className="title-tip"><strong>OCR tolerance</strong><Tip label="OCR tolerance" text="How much of the original text must still be readable after compression. Higher keeps more detail but makes bigger files. Numbers (totals, dates) must always match exactly." /></span>
+            <Title icon={<TextScanIcon size={20} />}><strong>OCR tolerance</strong><Tip label="OCR tolerance" text="How much of the original text must still be readable after compression. Higher keeps more detail but makes bigger files. Numbers (totals, dates) must always match exactly." /></Title>
             <span className="value">{Math.round(settings.tolerance * 100)}%</span>
           </div>
           <input
@@ -92,7 +104,7 @@ export default function SettingsTab({
         </div>
 
         <div className="field">
-          <strong>Theme</strong>
+          <Title icon={<ThemeIcon size={20} />}><strong>Theme</strong></Title>
           <div className="segmented" role="radiogroup" aria-label="Theme">
             {(["light", "dark", "system"] as const).map((t) => (
               <button
@@ -110,30 +122,7 @@ export default function SettingsTab({
       </div>
 
       <div className="panel">
-        <strong>Experimental</strong>
-        {(Object.keys(EXPERIMENTAL_FLAGS) as (keyof typeof EXPERIMENTAL_FLAGS)[]).map((key) => {
-          const flag = EXPERIMENTAL_FLAGS[key];
-          return (
-            <label key={key} className="field">
-              <span className="title-tip"><strong>{flag.label}</strong><Tip label={flag.label} text={flag.help} /></span>
-              <select
-                className="select"
-                value={settings.experimental[key]}
-                onChange={(e) =>
-                  onChange({ ...settings, experimental: { ...settings.experimental, [key]: e.target.value as Settings["experimental"][typeof key] } })
-                }
-              >
-                {flag.options.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </label>
-          );
-        })}
-      </div>
-
-      <div className="panel">
-        <span className="title-tip"><strong>Backup</strong><Tip label="Backup" text="Save all receipts and their text to one file, or restore them from one." /></span>
+        <Title icon={<BackupIcon size={20} />}><strong>Backup</strong><Tip label="Backup" text="Save all receipts and their text to one file, or restore them from one." /></Title>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         <div className="btn-grid">
           <button className="btn" disabled={busy} onClick={doExport}>
@@ -160,6 +149,30 @@ export default function SettingsTab({
           <InfoIcon /> About <ChevronIcon className="push" />
         </Link>
       </div>
+
+      <div className="panel">
+        <Title icon={<FlaskIcon size={26} />}><strong>Experimental</strong></Title>
+        {(Object.keys(EXPERIMENTAL_FLAGS) as (keyof typeof EXPERIMENTAL_FLAGS)[]).map((key) => {
+          const flag = EXPERIMENTAL_FLAGS[key];
+          return (
+            <label key={key} className="field">
+              <span className="title-tip"><strong>{flag.label}</strong><Tip label={flag.label} text={flag.help} /></span>
+              <select
+                className="select"
+                value={settings.experimental[key]}
+                onChange={(e) =>
+                  onChange({ ...settings, experimental: { ...settings.experimental, [key]: e.target.value as Settings["experimental"][typeof key] } })
+                }
+              >
+                {flag.options.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+
 
       {confirmClear && (
         <div className="modal-backdrop fade-in" role="dialog" aria-modal="true" aria-label="Confirm clear">

@@ -1,20 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackIcon, CameraIcon, CheckIcon, CompressIcon, RetakeIcon, UploadIcon } from "./icons";
+import { CameraIcon, CheckIcon, CloseIcon, LessCompressionIcon, MoreCompressionIcon, RetakeIcon, UploadIcon } from "./icons";
 import { cancelProcessing, encodeImage, processImage } from "@/lib/processor";
 import { saveReceipt } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
 import type { EncodeResult, ProcessResult, Settings } from "@/lib/types";
 
-/** Progressive compression: quality of the first image, and the steps after it. */
-const FIRST_QUALITY = 80;
-const QUALITY_STEPS = [80, 60, 40, 20, 10, 5];
+/** Progressive compression: quality levels from the most to the least compressed. The first image uses the first level. */
+const QUALITY_STEPS = [5, 10, 20, 40, 60, 80];
 
 type Step = EncodeResult & { url: string };
 
 type Phase =
-  | { kind: "progressive"; original: Blob; steps: Step[]; busy: boolean }
+  | { kind: "progressive"; original: Blob; steps: Step[]; index: number; busy: boolean }
   | { kind: "idle" }
   | { kind: "live" }
   | { kind: "review"; blob: Blob; url: string; fromCamera: boolean }
@@ -138,53 +137,49 @@ export default function CameraTab({
   const startProgressive = async (blob: Blob, url: string) => {
     setPhase({ kind: "processing", url, status: "Compressing…" });
     try {
-      const first = makeStep(await encodeImage(blob, FIRST_QUALITY));
-      setSteps([first]);
+      const first = makeStep(await encodeImage(blob, QUALITY_STEPS[0]));
+      const steps: Step[] = [];
+      steps[0] = first;
+      setSteps(steps);
       setUrl(null);
-      setPhase({ kind: "progressive", original: blob, steps: [first], busy: false });
+      setPhase({ kind: "progressive", original: blob, steps, index: 0, busy: false });
     } catch (e) {
       setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
     }
   };
 
-  const nextQuality = (steps: Step[]) => {
-    const i = QUALITY_STEPS.indexOf(steps[steps.length - 1].quality);
-    return QUALITY_STEPS[i + 1] as number | undefined;
-  };
-
-  const compressMore = async () => {
+  /** Move to another quality level. Levels that were encoded before show at once. */
+  const goToLevel = async (index: number) => {
     if (phase.kind !== "progressive" || phase.busy) return;
-    const { original, steps } = phase;
-    const q = nextQuality(steps);
-    if (q === undefined) return;
-    setPhase({ ...phase, busy: true });
-    try {
-      const next = [...steps, makeStep(await encodeImage(original, q))];
-      setSteps(next);
-      setPhase({ kind: "progressive", original, steps: next, busy: false });
-    } catch (e) {
-      discardSteps();
-      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
-    }
-  };
-
-  const stepBack = () => {
-    if (phase.kind !== "progressive" || phase.busy) return;
-    if (phase.steps.length <= 1) {
-      discardSteps();
-      setPhase({ kind: "idle" });
+    if (index < 0 || index >= QUALITY_STEPS.length) return;
+    const { original } = phase;
+    if (stepsRef.current[index]) {
+      setPhase({ ...phase, index });
       return;
     }
-    const steps = phase.steps.slice(0, -1);
-    URL.revokeObjectURL(phase.steps[phase.steps.length - 1].url);
-    setSteps(steps);
-    setPhase({ ...phase, steps });
+    setPhase({ ...phase, busy: true });
+    try {
+      const step = makeStep(await encodeImage(original, QUALITY_STEPS[index]));
+      const steps = [...stepsRef.current];
+      steps[index] = step;
+      setSteps(steps);
+      setPhase({ kind: "progressive", original, steps, index, busy: false });
+    } catch (e) {
+      discardSteps();
+      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+    }
+  };
+
+  const leaveProgressive = () => {
+    if (phase.kind !== "progressive" || phase.busy) return;
+    discardSteps();
+    setPhase({ kind: "idle" });
   };
 
   const saveProgressive = async () => {
     if (phase.kind !== "progressive" || phase.busy) return;
-    const { original, steps } = phase;
-    const cur = steps[steps.length - 1];
+    const { original, steps, index } = phase;
+    const cur = steps[index];
     setPhase({ ...phase, busy: true });
     try {
       await saveReceipt({
@@ -286,20 +281,24 @@ export default function CameraTab({
       )}
 
       {phase.kind === "progressive" && (() => {
-        const cur = phase.steps[phase.steps.length - 1];
+        const cur = phase.steps[phase.index];
         const saved = Math.round((1 - cur.bytes / phase.original.size) * 100);
-        const canCompress = nextQuality(phase.steps) !== undefined;
         return (
           <div className="pg fade-in">
             <div className="pg-stage">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={cur.url} alt="Compressed receipt" />
-              <div className="pg-bar" aria-live="polite">
-                <span>Quality {cur.quality}%</span>
-                <span>
-                  {formatBytes(cur.bytes)}
-                  {saved !== 0 && ` (${saved > 0 ? "−" : "+"}${Math.abs(saved)}%)`}
-                </span>
+              <div className="pg-bar">
+                <button className="pg-retake" onClick={leaveProgressive} disabled={phase.busy} aria-label="Retake">
+                  <CloseIcon size={18} /> Retake
+                </button>
+                <div className="pg-info" aria-live="polite">
+                  <span>Quality {cur.quality}%</span>
+                  <span>
+                    {formatBytes(cur.bytes)}
+                    {saved !== 0 && ` (${saved > 0 ? "−" : "+"}${Math.abs(saved)}%)`}
+                  </span>
+                </div>
               </div>
               {phase.busy && (
                 <div className="pg-busy" role="status" aria-label="Compressing">
@@ -308,14 +307,14 @@ export default function CameraTab({
               )}
             </div>
             <div className="pg-actions">
-              <button className="btn" onClick={stepBack} disabled={phase.busy} aria-label={phase.steps.length > 1 ? "Back to previous image" : "Back to capture"}>
-                <BackIcon /> Back
+              <button className="btn" onClick={() => goToLevel(phase.index + 1)} disabled={phase.busy || phase.index >= QUALITY_STEPS.length - 1}>
+                <LessCompressionIcon /> Less compression
               </button>
               <button className="btn primary" onClick={saveProgressive} disabled={phase.busy} aria-label="Save">
-                <CheckIcon /> Save
+                <CheckIcon size={28} /> Save
               </button>
-              <button className="btn" onClick={compressMore} disabled={phase.busy || !canCompress} aria-label="Compress more">
-                <CompressIcon /> Compress
+              <button className="btn" onClick={() => goToLevel(phase.index - 1)} disabled={phase.busy || phase.index <= 0}>
+                <MoreCompressionIcon /> More compression
               </button>
             </div>
           </div>

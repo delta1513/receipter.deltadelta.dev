@@ -7,7 +7,7 @@ import type { ExperimentalSettings, Settings } from "./types";
 export const EXPERIMENTAL_FLAGS = {
   compressionMethod: {
     label: "Compression method",
-    help: "AI reads the text and searches for the smallest quality that keeps it readable. Progressive saves the photo at 80% quality, then you press Compress to lower the quality by 20 points until you are happy with the size.",
+    help: "AI reads the text and searches for the smallest quality that keeps it readable. Progressive starts at the smallest file (5% quality). Press Less compression to step the quality up until the photo looks good, then save.",
     default: "progressive",
     options: [
       { value: "ai", label: "AI" },

@@ -143,8 +143,54 @@ export const PencilIcon = (p: P) => (
     <path d="M13.5 6.5l4 4" />
   </Svg>
 );
-export const CompressIcon = (p: P) => (
+export const LessCompressionIcon = (p: P) => (
   <Svg {...p}>
-    <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+    <path d="M14 4h6v6" />
+    <path d="m20 4-6.5 6.5" />
+    <path d="M10 20H4v-6" />
+    <path d="m4 20 6.5-6.5" />
+  </Svg>
+);
+export const MoreCompressionIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M20 4l-6 6" />
+    <path d="M14 5v5h5" />
+    <path d="M4 20l6-6" />
+    <path d="M10 19v-5H5" />
+  </Svg>
+);
+export const FlaskIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M9.5 8.5h5" />
+    <path d="M10.5 8.5v4.6L5.2 19.6a1.4 1.4 0 0 0 1.2 2.1h11.2a1.4 1.4 0 0 0 1.2-2.1l-5.3-6.5V8.5" />
+    <path d="M7.8 16.5h8.4" />
+    <circle cx="12" cy="5.6" r="1" />
+    <circle cx="14.6" cy="3.4" r="0.8" />
+    <circle cx="10" cy="3.2" r="0.7" />
+  </Svg>
+);
+export const CropIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 3v14h14" />
+    <path d="M3 7h14v14" />
+  </Svg>
+);
+export const TextScanIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+    <path d="M8 9h8M8 12h8M8 15h5" />
+  </Svg>
+);
+export const ThemeIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" />
+  </Svg>
+);
+export const BackupIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4" width="17" height="5" rx="1.2" />
+    <path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9" />
+    <path d="M10 13h4" />
   </Svg>
 );

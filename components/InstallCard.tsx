@@ -45,6 +45,7 @@ export default function InstallCard({ toast }: { toast: (m: string) => void }) {
   return (
     <div className="panel">
       <span className="title-tip">
+        <span className="title-icon"><HomeScreenIcon size={20} /></span>
         <strong>Keep Receipter handy</strong>
         <Tip label="Keep Receipter handy" text="Add Receipter to your home screen to open it like an app, full screen and offline. Or bookmark it in your browser." />
       </span>
