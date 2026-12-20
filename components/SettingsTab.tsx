@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buildBackup, canShareFile, downloadFile, importBackup } from "@/lib/backup";
-import { clearReceipts } from "@/lib/db";
+import { clearReceipts, listReceipts } from "@/lib/db";
+import { formatBytes } from "@/lib/format";
+import { onReceiptUpdated } from "@/lib/ocrQueue";
 import type { Settings } from "@/lib/types";
 import InstallCard from "./InstallCard";
 import Tip from "./Tip";
@@ -22,11 +24,13 @@ function Title({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 export default function SettingsTab({
+  version,
   settings,
   onChange,
   onDataChanged,
   toast,
 }: {
+  version: number;
   settings: Settings;
   onChange: (s: Settings) => void;
   onDataChanged: () => void;
@@ -36,6 +40,15 @@ export default function SettingsTab({
   const [canShare, setCanShare] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [used, setUsed] = useState<number | null>(null);
+
+  const refreshUsed = () =>
+    listReceipts().then((rs) => setUsed(rs.reduce((n, r) => n + r.bytes, 0))).catch(() => {});
+
+  useEffect(() => {
+    void refreshUsed();
+    return onReceiptUpdated(() => void refreshUsed());
+  }, [version]);
 
   useEffect(() => {
     const ok = canShareFile(new File(["{}"], "x.json", { type: "application/json" }));
@@ -67,6 +80,7 @@ export default function SettingsTab({
     void run(async () => {
       const { added, skipped } = await importBackup(f);
       onDataChanged();
+      void refreshUsed();
       toast(`Imported ${added} receipt${added === 1 ? "" : "s"}${skipped ? `, skipped ${skipped} already here` : ""}.`);
     });
   };
@@ -127,6 +141,7 @@ export default function SettingsTab({
       <div className="panel">
         <button className="btn danger wide" onClick={() => setConfirmClear(true)}>
           <TrashIcon /> Clear all storage
+          {used !== null && <span className="push">{formatBytes(used)}</span>}
         </button>
         <Link href="/about" className="btn wide">
           <InfoIcon /> About <ChevronIcon className="push" />
@@ -147,6 +162,7 @@ export default function SettingsTab({
                     await clearReceipts();
                     setConfirmClear(false);
                     onDataChanged();
+      void refreshUsed();
                     toast("All receipts deleted.");
                   })
                 }

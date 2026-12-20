@@ -12,6 +12,7 @@ type Saved = { originalBytes: number; bytes: number };
 
 /** Progressive compression: quality levels from the most to the least compressed. The first image uses the first level. */
 const QUALITY_STEPS = [5, 10, 20, 40, 60, 80];
+const START_INDEX = QUALITY_STEPS.indexOf(20);
 
 type Step = EncodeResult & { url: string };
 
@@ -138,12 +139,12 @@ export default function CameraTab({
   const startProgressive = async (blob: Blob, url: string) => {
     setPhase({ kind: "processing", url });
     try {
-      const first = makeStep(await encodeImage(blob, QUALITY_STEPS[0]));
+      const first = makeStep(await encodeImage(blob, QUALITY_STEPS[START_INDEX]));
       const steps: Step[] = [];
-      steps[0] = first;
+      steps[START_INDEX] = first;
       setSteps(steps);
       setUrl(null);
-      setPhase({ kind: "progressive", original: blob, steps, index: 0, busy: false });
+      setPhase({ kind: "progressive", original: blob, steps, index: START_INDEX, busy: false });
     } catch (e) {
       setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
     }

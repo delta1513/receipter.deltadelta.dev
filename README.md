@@ -3,7 +3,7 @@
 Receipter is an installable web app (PWA) that keeps your receipts on your own device. There is no account and nothing is uploaded.
 
 1. Take a photo of a receipt, or upload one.
-2. The photo is compressed to AVIF (Squoosh codecs, jSquash) at 5% quality. Press Less compression to raise the quality step by step until the photo looks good (More compression goes back down). Press the check to save.
+2. The photo is compressed to AVIF (Squoosh codecs, jSquash) at 20% quality. Press Less compression to raise the quality or More compression to lower it, until the photo looks good. Press the check to save.
 3. The image and a thumbnail are saved in IndexedDB. The app asks the browser for persistent storage.
 4. In the background, one receipt at a time, PaddleOCR (PP-OCRv4, running in your browser with ONNX Runtime Web) reads the text. With Auto-crop on, the image is also cropped to the text when that makes the file smaller. A pill on each receipt in Storage shows the OCR state (blue: waiting, green: text found, red: no text).
 

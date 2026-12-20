@@ -70,7 +70,7 @@ export default function App() {
           <StorageTab active={tab === "storage"} version={version} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />
         </div>
         <div className="pane" hidden={tab !== "settings"}>
-          <SettingsTab settings={settings} onChange={changeSettings} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />
+          <SettingsTab version={version} settings={settings} onChange={changeSettings} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />
         </div>
       </main>
 
