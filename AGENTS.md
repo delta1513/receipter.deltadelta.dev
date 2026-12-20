@@ -63,7 +63,7 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `app/` | Pages and layouts (App Router) |
 | `app/layout.tsx` | Root layout, page metadata, and the theme script that runs before paint |
 | `app/page.tsx` | The home page. It renders `components/App.tsx`. |
-| `app/about/page.tsx` | The About page (stub text and credits) |
+| `app/about/page.tsx` | The About page (the author's story, links to the source and deltadelta.dev, and credits) |
 | `app/globals.css` | All CSS. Light and dark theme use CSS variables. |
 | `components/App.tsx` | App shell: bottom navbar, tab state, first-load modal, service worker registration |
 | `components/CameraTab.tsx` | Camera flow: upload or capture, confirm, process, success |
