@@ -1,28 +1,30 @@
-# [Click me for the demo](https://agentic-cloudflare-static-site-template.deltadelta.workers.dev/)
+# Receipter
 
-# What is this?
+Receipter is an installable web app (PWA) that keeps your receipts on your own device. There is no account and nothing is uploaded.
 
-This repo is a template that you can give to an AI agent so that you can quickly deploy static websites using a NextJS and Cloudflare Worker stack.
+1. Take a photo of a receipt, or upload one.
+2. PaddleOCR (PP-OCRv4, running in your browser with ONNX Runtime Web) reads the photo.
+3. The photo is cropped to the text, with a margin.
+4. The image is compressed to AVIF with the Squoosh codecs (jSquash). A binary search finds the smallest quality where the OCR text still matches the original. Numbers such as totals and dates must always match.
+5. The image, a thumbnail, and the text are saved in IndexedDB. The app asks the browser for persistent storage.
 
-Your agent should be able to clone this repo, or use it to instantiate a new Github project for you, then guide you on how to get it deployed using Cloudflare.
+You can browse and search saved receipts, and export or import a backup file (also with the system share sheet) from Settings.
 
-# Rationale
+## Run it
 
-This project is a spin-off from an internal project I built at the last company I was working at. We needed a super simple and cheap way for non-engineering staff to be able to experiment and deploy vibe-coded applications safely, and with minimal overhead to the engineering team.
+```bash
+npm install
+npm run dev      # development server
+npm run build    # static site in out/
+npm run preview  # build, then serve with wrangler
+```
 
-As a devops engineer, all I need to do is:
-1. Give this template to the vibe-coder
-2. Create a Cloudflare application for this repo and hook it up to a domain/Cloudflare Access
+`npm run dev` and `npm run build` first copy the OCR models and the ONNX Runtime files from `node_modules/` to `public/models/` and `public/ort/` (`scripts/copy-assets.mjs`). Git ignores those copies.
 
-# Limitations
+## Stack
 
-This repo is meant to be an exceptionally lean implementation of this type of workflow, so the only sites you can deploy here must be static. For example, with the NextJS directive `output: "export"`.
+Next.js 16 (static export), TypeScript, Cloudflare Workers static assets, `onnxruntime-web`, `@jsquash/avif`, `@jsquash/webp`, `idb`. See `AGENTS.md` for the architecture and the deploy rules.
 
-# How to use
+## Deploy
 
-> You can send this repo to your agent. If necessary, just point it to the AGENTS.md file.
-
-1. Set up the connection between Github and Cloudflare. This can be done by going to the Cloudflare Web console > Workers > Create application > Github. Then follow the prompts.
-2. Create a new Github repo by using this as a template.
-3. Go to the Cloudflare Web console > Workers > Create application > Github, and then pick your new repo.
-4. Follow the prompts, then enable the workers domain and your application will be live at `.workers.dev`!
+Push to `main`. Cloudflare builds and deploys. The Worker name is `receipter`.
