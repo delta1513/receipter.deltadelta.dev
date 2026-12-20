@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#f2c14e"/>
+  <!-- shadow -->
+  <path d="M142 118 L378 100 Q392 190 384 300 L388 420 L352 392 L318 428 L284 394 L250 430 L216 396 L182 428 L152 396 Q140 260 142 118 Z" fill="#1c1c1a" opacity=".18" transform="translate(14 16) rotate(-6 256 256)"/>
+  <g transform="rotate(-6 256 256)">
+    <!-- paper body -->
+    <path d="M128 98 Q256 80 372 96 Q388 190 380 296 L384 410 L350 382 L316 420 L282 384 L248 422 L214 386 L180 420 L146 384 L136 300 Q124 190 128 98 Z" fill="#fbf1d8" stroke="#1c1c1a" stroke-width="22" stroke-linejoin="round"/>
+    <!-- green stripe header -->
+    <path d="M140 124 Q256 108 364 122" stroke="#2f6f5e" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <!-- eyes -->
+    <circle cx="206" cy="236" r="22" fill="#1c1c1a"/>
+    <circle cx="302" cy="232" r="22" fill="#1c1c1a"/>
+    <circle cx="213" cy="228" r="7" fill="#fbf1d8"/>
+    <circle cx="309" cy="224" r="7" fill="#fbf1d8"/>
+    <!-- cheeks -->
+    <circle cx="164" cy="284" r="16" fill="#e8825a"/>
+    <circle cx="346" cy="280" r="16" fill="#e8825a"/>
+    <!-- smile -->
+    <path d="M222 290 Q256 330 288 288" stroke="#1c1c1a" stroke-width="20" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
