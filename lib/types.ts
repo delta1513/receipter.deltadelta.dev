@@ -25,6 +25,8 @@ export type WorkerOut =
 export type Receipt = {
   id: string;
   createdAt: number;
+  /** The date the receipt is filed under. Set by the user. Falls back to createdAt. */
+  date?: number;
   image: Blob;
   mime: string;
   thumb: Blob;
@@ -33,6 +35,9 @@ export type Receipt = {
   height: number;
   bytes: number;
 };
+
+/** The date used to sort and group a receipt. */
+export const receiptDate = (r: Pick<Receipt, "date" | "createdAt">) => r.date ?? r.createdAt;
 
 export type Settings = {
   autoCrop: boolean;

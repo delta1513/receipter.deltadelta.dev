@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { listReceipts } from "@/lib/db";
+import { deleteReceipt, listReceipts, setReceiptDate } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
-import type { Receipt } from "@/lib/types";
-import { SearchIcon, StorageIcon } from "./icons";
+import { receiptDate, type Receipt } from "@/lib/types";
+import { PencilIcon, SearchIcon, StorageIcon, TrashIcon } from "./icons";
+import { DeleteDialog, EditDialog } from "./ReceiptDialogs";
 
 type Group = { key: string; label: string; year: number; items: Receipt[] };
 
-export default function StorageTab({ active, version }: { active: boolean; version: number }) {
+export default function StorageTab({ active, version, onDataChanged, toast }: { active: boolean; version: number; onDataChanged: () => void; toast: (m: string) => void }) {
+  const [deleting, setDeleting] = useState<Receipt | null>(null);
+  const [editing, setEditing] = useState<Receipt | null>(null);
   const [receipts, setReceipts] = useState<Receipt[] | null>(null);
   const [query, setQuery] = useState("");
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
@@ -40,7 +43,7 @@ export default function StorageTab({ active, version }: { active: boolean; versi
   const groups = useMemo(() => {
     const out: Group[] = [];
     for (const r of filtered) {
-      const d = new Date(r.createdAt);
+      const d = new Date(receiptDate(r));
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       let g = out[out.length - 1];
       if (!g || g.key !== key) {
@@ -102,7 +105,8 @@ export default function StorageTab({ active, version }: { active: boolean; versi
                 <h3>{g.label}</h3>
                 <div className="grid">
                   {g.items.map((r) => (
-                    <button key={r.id} className="card" onClick={() => open(r)} aria-label={`Open receipt from ${new Date(r.createdAt).toLocaleDateString()}`}>
+                    <div key={r.id} className="card">
+                      <button className="card-open" onClick={() => open(r)} aria-label={`Open receipt from ${new Date(receiptDate(r)).toLocaleDateString()}`}>
                       <div className="card-img">
                         {thumbs[r.id] && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -110,10 +114,19 @@ export default function StorageTab({ active, version }: { active: boolean; versi
                         )}
                       </div>
                       <div className="card-meta">
-                        <span>{new Date(r.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+                        <span>{new Date(receiptDate(r)).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
                         <span className="muted">{formatBytes(r.bytes)}</span>
                       </div>
-                    </button>
+                      </button>
+                      <div className="card-actions">
+                        <button className="card-del" onClick={() => setDeleting(r)} aria-label="Delete receipt">
+                          <TrashIcon size={18} />
+                        </button>
+                        <button className="card-edit" onClick={() => setEditing(r)} aria-label="Edit receipt">
+                          <PencilIcon size={18} />
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -130,6 +143,30 @@ export default function StorageTab({ active, version }: { active: boolean; versi
           </nav>
         )}
       </div>
+      {deleting && (
+        <DeleteDialog
+          onCancel={() => setDeleting(null)}
+          onConfirm={async () => {
+            await deleteReceipt(deleting.id);
+            setDeleting(null);
+            onDataChanged();
+            toast("Receipt deleted.");
+          }}
+        />
+      )}
+      {editing && (
+        <EditDialog
+          receipt={editing}
+          thumb={thumbs[editing.id]}
+          onCancel={() => setEditing(null)}
+          onSave={async (date) => {
+            await setReceiptDate(editing.id, date);
+            setEditing(null);
+            onDataChanged();
+            toast("Date updated.");
+          }}
+        />
+      )}
     </section>
   );
 }

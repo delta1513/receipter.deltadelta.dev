@@ -67,7 +67,7 @@ export default function App() {
           <CameraTab key={cameraKey} settings={settings} active={tab === "camera"} onSaved={() => setVersion((v) => v + 1)} />
         </div>
         <div className="pane" hidden={tab !== "storage"}>
-          <StorageTab active={tab === "storage"} version={version} />
+          <StorageTab active={tab === "storage"} version={version} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />
         </div>
         <div className="pane" hidden={tab !== "settings"}>
           <SettingsTab settings={settings} onChange={changeSettings} onDataChanged={() => setVersion((v) => v + 1)} toast={toast} />

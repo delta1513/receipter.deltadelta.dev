@@ -67,7 +67,8 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `app/globals.css` | All CSS. Light and dark theme use CSS variables. |
 | `components/App.tsx` | App shell: bottom navbar, tab state, first-load modal, service worker registration |
 | `components/CameraTab.tsx` | Camera flow: upload or capture, confirm, process, success |
-| `components/StorageTab.tsx` | Saved receipts: search, month groups, year sidebar |
+| `components/StorageTab.tsx` | Saved receipts: search, month groups, year sidebar, delete and edit buttons on each card |
+| `components/ReceiptDialogs.tsx` | Delete confirm dialog and edit dialog (date only) for one receipt |
 | `components/SettingsTab.tsx` | Settings, export, import, share, clear storage |
 | `components/InstallCard.tsx` | Settings card: add to home screen, or bookmark |
 | `components/Tip.tsx` | Help icon. It shows a tooltip on hover, focus, or tap. Use it for help text in Settings. |
@@ -99,6 +100,7 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 
 - Receipter is a PWA that stores receipts on the device only. There is no server and no account.
 - The pipeline is: OCR the photo, crop to the text boxes plus a margin, binary search the AVIF quality, save to IndexedDB.
+- Sort and group receipts by `receiptDate()` from `lib/types.ts`. It uses `date` (set by the user) and falls back to `createdAt` (the save time).
 - All heavy work runs in `lib/pipeline.worker.ts`. Do not run OCR or codecs on the main thread.
 - A candidate image passes only if every number of the baseline text is in the candidate text, and the text similarity is at least the tolerance setting.
 - ONNX Runtime Web loads from `/ort/` at run time with `import(/* webpackIgnore: true */ ...)`. The models load from `/models/`. Do not bundle them.

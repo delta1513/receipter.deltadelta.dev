@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from "idb";
-import type { Receipt } from "./types";
+import { receiptDate, type Receipt } from "./types";
 
 interface ReceipterDB extends DBSchema {
   receipts: { key: string; value: Receipt; indexes: { createdAt: number } };
@@ -27,7 +27,7 @@ export async function saveReceipt(r: Receipt) {
 
 export async function listReceipts(): Promise<Receipt[]> {
   const all = await (await dbPromise()).getAll("receipts");
-  return all.sort((a, b) => b.createdAt - a.createdAt);
+  return all.sort((a, b) => receiptDate(b) - receiptDate(a) || b.createdAt - a.createdAt);
 }
 
 export async function existingIds(): Promise<Set<string>> {
@@ -40,4 +40,10 @@ export async function clearReceipts() {
 
 export async function deleteReceipt(id: string) {
   await (await dbPromise()).delete("receipts", id);
+}
+
+export async function setReceiptDate(id: string, date: number) {
+  const db = await dbPromise();
+  const r = await db.get("receipts", id);
+  if (r) await db.put("receipts", { ...r, date });
 }

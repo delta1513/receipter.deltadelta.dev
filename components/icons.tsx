@@ -136,3 +136,10 @@ export const BookmarkIcon = (p: P) => (
     <path d="M12 7.5v5M9.5 10h5" />
   </Svg>
 );
+
+export const PencilIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M15.5 4.5l4 4L8.5 19.5 3.5 20.5l1-5z" />
+    <path d="M13.5 6.5l4 4" />
+  </Svg>
+);
