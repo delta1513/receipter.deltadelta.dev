@@ -19,18 +19,6 @@ let running = false;
 let again = false;
 const failed = new Set<string>(); // receipts that failed in this session are not tried again
 
-const held = new Set<string>(); // receipts that can still change on the confirmation screen
-
-/** Keep the queue away from a receipt until releaseOcr() is called. */
-export function holdOcr(id: string) {
-  held.add(id);
-}
-
-export function releaseOcr(id: string) {
-  held.delete(id);
-  void startOcrQueue();
-}
-
 /** Start the queue. Does nothing when it already runs (the running queue will see new receipts). */
 export async function startOcrQueue() {
   if (running) {
@@ -42,7 +30,7 @@ export async function startOcrQueue() {
     do {
       again = false;
       for (;;) {
-        const next = (await pendingReceipts()).find((r) => !failed.has(r.id) && !held.has(r.id));
+        const next = (await pendingReceipts()).find((r) => !failed.has(r.id));
         if (!next) break;
         try {
           const res = await ocrImage(next.image, loadSettings().autoCrop, next.quality ?? DEFAULT_QUALITY);
