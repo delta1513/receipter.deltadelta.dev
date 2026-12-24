@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CameraIcon, CheckIcon, CloseIcon, LessCompressionIcon, MoreCompressionIcon, RetakeIcon, UploadIcon } from "./icons";
+import ErrorState from "./ErrorState";
 import KeepPicker from "./KeepPicker";
 import { cancelProcessing, encodeImage } from "@/lib/processor";
 import { patchReceipt, saveReceipt } from "@/lib/db";
+import { errorReport } from "@/lib/errorReport";
 import { formatBytes } from "@/lib/format";
 import { startOcrQueue } from "@/lib/ocrQueue";
 import type { EncodeResult, KeepDays } from "@/lib/types";
@@ -24,7 +26,7 @@ type Phase =
   | { kind: "review"; blob: Blob; url: string; fromCamera: boolean }
   | { kind: "processing"; url: string }
   | { kind: "success"; id: string; result: Saved; keepDays?: KeepDays; failed?: boolean }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; report: string };
 
 export default function CameraTab({
   active,
@@ -78,6 +80,13 @@ export default function CameraTab({
       void videoRef.current.play().catch(() => {});
     }
   }, [phase.kind]);
+
+  const fail = (e: unknown, step: string, details?: Record<string, string | number>) =>
+    setPhase({
+      kind: "error",
+      message: e instanceof Error ? e.message : "Something went wrong.",
+      report: errorReport(e, step, details),
+    });
 
   const review = (blob: Blob, fromCamera: boolean) =>
     setPhase({ kind: "review", blob, url: setUrl(blob)!, fromCamera });
@@ -147,7 +156,7 @@ export default function CameraTab({
       setUrl(null);
       setPhase({ kind: "progressive", original: blob, steps, index: START_INDEX, busy: false });
     } catch (e) {
-      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+      fail(e, "compress the photo", { quality: QUALITY_STEPS[START_INDEX], "photo type": blob.type, "photo bytes": blob.size });
     }
   };
 
@@ -169,7 +178,7 @@ export default function CameraTab({
       setPhase({ kind: "progressive", original, steps, index, busy: false });
     } catch (e) {
       discardSteps();
-      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+      fail(e, "change the compression", { quality: QUALITY_STEPS[index], "photo type": original.type, "photo bytes": original.size });
     }
   };
 
@@ -207,7 +216,7 @@ export default function CameraTab({
         result: { bytes: cur.bytes, originalBytes: original.size },
       });
     } catch (e) {
-      setPhase({ kind: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+      fail(e, "save the receipt", { quality: cur.quality, "image type": cur.mime, "image bytes": cur.bytes });
     }
   };
 
@@ -349,13 +358,7 @@ export default function CameraTab({
       )}
 
       {phase.kind === "error" && (
-        <div className="center fade-in" role="alert">
-          <h2>That did not work</h2>
-          <p className="muted">{phase.message}</p>
-          <button className="btn primary large" onClick={() => setPhase({ kind: "idle" })}>
-            Try again
-          </button>
-        </div>
+        <ErrorState message={phase.message} report={phase.report} onRetry={() => setPhase({ kind: "idle" })} />
       )}
     </section>
   );

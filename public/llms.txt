@@ -14,6 +14,7 @@ Features:
 - Private: images and text are kept in IndexedDB on your device. The app asks the browser for persistent storage.
 - Backups: export and import all receipts as one JSON file, or share the backup with the system share sheet.
 - Light and dark theme.
+- Error reports: if a step in the camera flow fails, the user can copy technical details (no photos or receipt text) to give to a coding agent.
 
 The site is a single-page app at the home page with three tabs (Camera, Storage, Settings) and an About page.
 

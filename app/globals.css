@@ -181,6 +181,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .segmented button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
 .segmented.keep button { padding: 9px 2px; font-size: 0.85rem; white-space: nowrap; }
 .warn { color: var(--danger); }
+.error-state p { max-width: 100%; overflow-wrap: anywhere; }
+.error-state textarea { width: 100%; font: 0.75rem ui-monospace, monospace; color: inherit; background: transparent; border: 1px solid var(--muted); border-radius: 12px; padding: 10px; }
 .btn-grid { display: flex; gap: 10px; flex-wrap: wrap; }
 .btn-grid .btn { flex: 1; min-width: 96px; }
 

@@ -5,7 +5,7 @@ export type WorkerIn =
 export type WorkerOut =
   | { type: "encoded"; result: EncodeResult }
   | { type: "ocred"; result: OcrJobResult }
-  | { type: "error"; message: string };
+  | { type: "error"; name: string; message: string; stack?: string };
 
 /** Days after the save time at which a receipt is deleted. */
 export type KeepDays = 30 | 90 | 365;

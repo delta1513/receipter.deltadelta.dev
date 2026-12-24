@@ -24,9 +24,17 @@ function request<T extends "encoded" | "ocred">(w: Worker, msg: WorkerIn, type: 
     const onMsg = (e: MessageEvent<WorkerOut>) => {
       const m = e.data;
       if (m.type === type) { done(); resolve((m as unknown as { result: ResultOf<T> }).result); }
-      else if (m.type === "error") { done(); reject(new Error(m.message)); }
+      else if (m.type === "error") { done(); reject(Object.assign(new Error(m.message), { name: m.name, stack: m.stack })); }
     };
-    const onErr = (e: ErrorEvent) => { done(); onFail(); reject(new Error(e.message || "Worker failed")); };
+    const onErr = (e: ErrorEvent) => {
+      done();
+      onFail();
+      // A crashed worker sends no stack trace, only a script position.
+      const err = new Error(e.message || "Worker failed");
+      if (e.filename) err.stack = `in the worker at ${e.filename}:${e.lineno}:${e.colno}`;
+      reject(err);
+    };
+
     w.addEventListener("message", onMsg);
     w.addEventListener("error", onErr);
     w.postMessage(msg);

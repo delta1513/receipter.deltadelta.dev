@@ -118,6 +118,7 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
       post({ type: "ocred", result: await ocrOne(m.blob, m.autoCrop, m.quality) });
     }
   } catch (err) {
-    post({ type: "error", message: err instanceof Error ? err.message : String(err) });
+    const { name, message, stack } = err instanceof Error ? err : new Error(String(err));
+    post({ type: "error", name, message, stack });
   }
 };
