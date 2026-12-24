@@ -19,6 +19,9 @@ const START_INDEX = QUALITY_STEPS.indexOf(20);
 
 type Step = EncodeResult & { url: string };
 
+/** `steps` has one slot for each quality level. A level that was not encoded is empty or `undefined`. */
+const revokeSteps = (steps: (Step | undefined)[]) => steps.forEach((s) => s && URL.revokeObjectURL(s.url));
+
 type Phase =
   | { kind: "progressive"; original: Blob; steps: Step[]; index: number; busy: boolean }
   | { kind: "idle" }
@@ -60,7 +63,7 @@ export default function CameraTab({
       stopStream();
       cancelProcessing();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      stepsRef.current.forEach((s) => URL.revokeObjectURL(s.url));
+      revokeSteps(stepsRef.current);
     },
     [stopStream],
   );
@@ -140,7 +143,7 @@ export default function CameraTab({
   };
 
   const discardSteps = () => {
-    stepsRef.current.forEach((s) => URL.revokeObjectURL(s.url));
+    revokeSteps(stepsRef.current);
     setSteps([]);
   };
 
