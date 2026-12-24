@@ -68,7 +68,8 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `components/App.tsx` | App shell: bottom navbar, tab state, first-load modal, service worker registration |
 | `components/CameraTab.tsx` | Camera flow: upload or capture, confirm, process, success |
 | `components/StorageTab.tsx` | Saved receipts: search, month groups, year sidebar, delete and edit buttons on each card |
-| `components/ReceiptDialogs.tsx` | Delete confirm dialog and edit dialog (date only) for one receipt |
+| `components/ReceiptDialogs.tsx` | Delete confirm dialog and edit dialog (date and "Delete after") for one receipt |
+| `components/KeepPicker.tsx` | The "Delete after" choice (30 days, 90 days, 1 year, Never) |
 | `components/SettingsTab.tsx` | Settings, export, import, share, clear storage |
 | `components/InstallCard.tsx` | Settings card: add to home screen, or bookmark |
 | `components/Tip.tsx` | Help icon. It shows a tooltip on hover, focus, or tap. Use it for help text in Settings. |
@@ -79,6 +80,7 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 | `lib/codec.ts` | jSquash AVIF and WebP wrappers. Used by the worker only. |
 | `lib/processor.ts` | Main-thread handle for the worker. Cancel terminates the worker. |
 | `lib/db.ts` | IndexedDB access (`idb`) and `navigator.storage.persist()` |
+| `lib/retention.ts` | "Delete after" options and the time at which a receipt expires |
 | `lib/backup.ts` | Export and import of one JSON file (images as base64) |
 | `lib/settings.ts` | Settings in `localStorage` (auto-crop, theme) and theme apply. Old stored keys are ignored. |
 | `lib/install.ts` | Keeps the browser install prompt. Detects the platform and the installed state. |
@@ -101,7 +103,10 @@ The Next.js version in this repository is new. It has breaking changes. Your tra
 Receipter is a free and open-source receipt tracker. It works offline. It stores receipt photos on the device in the smallest size that is still clear. The user can search the text of the receipts. The source code is at https://github.com/delta1513/receipter.deltadelta.dev. The file `public/llms.txt` describes the app for AI agents. Update it when you add a page or a feature.
 
 - Receipter is a PWA that stores receipts on the device only. There is no server and no account.
-- The capture flow has no OCR. The worker encodes the original photo once at quality 20. The user sees the result in the top bar with its quality and its size. The quality steps are 5, 10, 20, 40, 60, 80. Less compression encodes the original again at the next higher step. More compression encodes it at the next lower step. Each step is encoded one time and kept. The Retake button in the top bar returns to capture. Check saves the shown image to IndexedDB with `quality` set and without `ocr`.
+- The capture flow has no OCR. The worker encodes the original photo once at quality 20. The user sees the result in the top bar with its quality and its size. The quality steps are 5, 10, 20, 40, 60, 80. Less compression encodes the original again at the next higher step. More compression encodes it at the next lower step. Each step is encoded one time and kept.
+- The app saves the receipt to IndexedDB before the confirmation screen shows, with `quality` set and without `ocr`. The user does not need to press a button. The saved record always holds the shown image. Less compression and More compression update the same record. The Retake button deletes it. The Done button (check mark) only closes the screen.
+- While the confirmation screen is open, the background OCR does not read that receipt (`holdOcr` and `releaseOcr` in `lib/ocrQueue.ts`). A change of tab closes the screen.
+- A receipt can have `keepDays` (30, 90, or 365). No value means Never, which is the default. The user sets it below the Done button or in the edit dialog. The time counts from `createdAt`, not from `date`. `deleteExpiredReceipts()` deletes expired receipts at app start, when the app becomes visible again, and each hour. No server exists, so nothing is deleted while the app is closed. A backup import sets an expired receipt to Never.
 - A receipt without the `ocr` field is pending. `ocr: "done"` means text was found. `ocr: "none"` means OCR ran and found no text. Records that have text but no `ocr` field are `done` (the IndexedDB upgrade to version 2 and the backup import set it).
 - The background OCR (`lib/ocrQueue.ts`) reads pending receipts one at a time in a separate worker (not the capture worker). For each receipt the worker finds the text boxes. If Auto-crop is on and there are boxes, it crops to the boxes plus a margin and encodes again at the stored `quality` (60 if missing). The app keeps the crop only if the new file is smaller, and then updates image, thumbnail, width, height, and bytes. Then the worker reads the text. The queue saves after each receipt. A receipt that fails stays pending and the queue does not try it again in the same session.
 - The Clear all storage button in Settings shows the total `bytes` of all receipts.

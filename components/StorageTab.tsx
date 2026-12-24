@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { deleteReceipt, listReceipts, setReceiptDate } from "@/lib/db";
+import { deleteExpiredReceipts, deleteReceipt, listReceipts, patchReceipt } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
+import { isExpired } from "@/lib/retention";
 import { receiptDate, type Receipt } from "@/lib/types";
 import { onReceiptUpdated } from "@/lib/ocrQueue";
 import { CheckIcon, CloseIcon, PencilIcon, SearchIcon, SpinnerIcon, StorageIcon, TrashIcon } from "./icons";
@@ -186,11 +187,13 @@ export default function StorageTab({ active, version, onDataChanged, toast }: { 
           receipt={editing}
           thumb={thumbs[editing.id]}
           onCancel={() => setEditing(null)}
-          onSave={async (date) => {
-            await setReceiptDate(editing.id, date);
+          onSave={async (date, keepDays) => {
+            await patchReceipt(editing.id, { date, keepDays });
+            const gone = isExpired({ createdAt: editing.createdAt, keepDays });
+            if (gone) await deleteExpiredReceipts();
             setEditing(null);
             onDataChanged();
-            toast("Date updated.");
+            toast(gone ? "Receipt deleted." : "Receipt updated.");
           }}
         />
       )}

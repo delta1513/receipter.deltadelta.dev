@@ -10,6 +10,7 @@ Features:
 - Efficient storage: each photo is compressed to AVIF in the browser (Squoosh codecs via jSquash). It starts at 20% quality, and you step the quality up or down until the receipt looks right. Typical receipts take only a few kilobytes.
 - On-device text recognition: in the background, PaddleOCR (PP-OCRv4 on ONNX Runtime Web) reads the text of each saved receipt. With Auto-crop on, the image is cropped to the text when that makes the file smaller.
 - Search: find receipts by the text on them. Browse receipts grouped by month, with a year sidebar. Edit the date of a receipt or delete it.
+- Automatic deletion: each receipt can be deleted 30 days, 90 days or 1 year after it was saved. The default is never. Set it right after the capture or in the edit dialog. Expired receipts are deleted when the app is open or next opened.
 - Private: images and text are kept in IndexedDB on your device. The app asks the browser for persistent storage.
 - Backups: export and import all receipts as one JSON file, or share the backup with the system share sheet.
 - Light and dark theme.

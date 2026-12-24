@@ -178,12 +178,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .segmented { display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; }
 .segmented button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 10px; color: var(--muted); transition: background 0.2s, color 0.2s; }
 .segmented button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
+.segmented.keep button { padding: 9px 2px; font-size: 0.85rem; white-space: nowrap; }
+.warn { color: var(--danger); }
 .btn-grid { display: flex; gap: 10px; flex-wrap: wrap; }
 .btn-grid .btn { flex: 1; min-width: 96px; }
 
 /* Modal + toast */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; padding: 20px; z-index: 20; }
-.modal { background: var(--surface); border-radius: 24px; padding: 24px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+.modal { max-height: calc(100dvh - 40px); overflow-y: auto; background: var(--surface); border-radius: 24px; padding: 24px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
 .modal h2 { font-size: 1.3rem; }
 .toast {
   position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); z-index: 30;
@@ -279,3 +281,4 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .pg-actions .btn { min-width: 0; padding: 10px 6px; gap: 6px; flex-direction: column; font-size: 0.8rem; line-height: 1.15; text-align: center; }
 .pg-actions .btn.primary svg { stroke-width: 2.6; }
+.pg-keep { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 12px; background: var(--bg); text-align: center; }

@@ -6,7 +6,7 @@ import CameraTab from "./CameraTab";
 import StorageTab from "./StorageTab";
 import SettingsTab from "./SettingsTab";
 import { CameraIcon, SettingsIcon, StorageIcon } from "./icons";
-import { requestPersistence } from "@/lib/db";
+import { deleteExpiredReceipts, requestPersistence } from "@/lib/db";
 import { startOcrQueue } from "@/lib/ocrQueue";
 import { applyTheme, DEFAULT_SETTINGS, loadSettings, saveSettings } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
@@ -37,6 +37,22 @@ export default function App() {
     }
     const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
     idle(() => void startOcrQueue());
+  }, []);
+
+  // Delete receipts that are past their "Delete after" time: at start, on return to the app, and each hour.
+  useEffect(() => {
+    const purge = () =>
+      void deleteExpiredReceipts()
+        .then((n) => n && setVersion((v) => v + 1))
+        .catch((e) => console.warn("[receipter] could not delete old receipts", e));
+    const onVisible = () => document.visibilityState === "visible" && purge();
+    purge();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(purge, 60 * 60 * 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
   }, []);
 
   const changeSettings = (s: Settings) => {

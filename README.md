@@ -7,9 +7,11 @@ Receipter is a free, open-source, offline-first receipt tracker. It is an instal
 Live site: https://receipter.deltadelta.dev · Source: https://github.com/delta1513/receipter.deltadelta.dev · For AI agents: [`/llms.txt`](public/llms.txt)
 
 1. Take a photo of a receipt, or upload one.
-2. The photo is compressed to AVIF (Squoosh codecs, jSquash) at 20% quality. Press Less compression to raise the quality or More compression to lower it, until the photo looks good. Press the check to save.
+2. The photo is compressed to AVIF (Squoosh codecs, jSquash) at 20% quality. The receipt is saved at once. Press Less compression to raise the quality or More compression to lower it, until the photo looks good.
 3. The image and a thumbnail are saved in IndexedDB. The app asks the browser for persistent storage.
 4. In the background, one receipt at a time, PaddleOCR (PP-OCRv4, running in your browser with ONNX Runtime Web) reads the text. With Auto-crop on, the image is also cropped to the text when that makes the file smaller. A pill on each receipt in Storage shows the OCR state (blue: waiting, green: text found, red: no text).
+
+Each receipt can be set to delete itself 30 days, 90 days or 1 year after it was saved (the default is never). Choose this right after the capture or later in the edit dialog. The deletion happens when the app is open or the next time you open it.
 
 You can browse and search saved receipts, and export or import a backup file (also with the system share sheet) from Settings.
 

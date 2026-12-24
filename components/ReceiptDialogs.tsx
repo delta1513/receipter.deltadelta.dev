@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { receiptDate, type Receipt } from "@/lib/types";
+import KeepPicker from "./KeepPicker";
+import { expiresAt, isExpired } from "@/lib/retention";
+import { receiptDate, type KeepDays, type Receipt } from "@/lib/types";
 
 /** Local date as yyyy-mm-dd for <input type="date">. */
 const toInput = (ms: number) => {
@@ -38,10 +40,15 @@ export function EditDialog({
   receipt: Receipt;
   thumb?: string;
   onCancel: () => void;
-  onSave: (date: number) => void;
+  onSave: (date: number, keepDays?: KeepDays) => void;
 }) {
   const [value, setValue] = useState(() => toInput(receiptDate(receipt)));
-  const [today] = useState(() => toInput(Date.now()));
+  const [keepDays, setKeepDays] = useState(receipt.keepDays);
+  const [now] = useState(() => Date.now());
+  const today = toInput(now);
+  const retention = { createdAt: receipt.createdAt, keepDays };
+  const deleteOn = expiresAt(retention);
+  const expired = isExpired(retention, now);
   return (
     <div className="modal-backdrop fade-in" role="dialog" aria-modal="true" aria-label="Edit receipt" onClick={onCancel}>
       <form
@@ -49,7 +56,7 @@ export function EditDialog({
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          if (value) onSave(fromInput(value));
+          if (value) onSave(fromInput(value), keepDays);
         }}
       >
         <h2>Edit receipt</h2>
@@ -61,9 +68,22 @@ export function EditDialog({
           <strong>Date</strong>
           <input className="input" type="date" required value={value} max={today} onChange={(e) => setValue(e.target.value)} />
         </label>
+        <div className="field">
+          <strong>Delete after</strong>
+          <KeepPicker value={keepDays} onChange={setKeepDays} />
+          {deleteOn !== undefined && (
+            <small className={expired ? "warn" : "muted"} role="status">
+              {expired
+                ? "You saved this receipt longer ago than that. It will be deleted when you press the button below."
+                : `Will be deleted on ${new Date(deleteOn).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.`}
+            </small>
+          )}
+        </div>
         <div className="row">
           <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={!value}>Save</button>
+          <button type="submit" className={expired ? "btn danger" : "btn primary"} disabled={!value}>
+            {expired ? "Save and delete" : "Save"}
+          </button>
         </div>
       </form>
     </div>

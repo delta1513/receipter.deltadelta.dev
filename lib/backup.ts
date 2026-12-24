@@ -1,4 +1,5 @@
 import { existingIds, listReceipts, saveReceipt } from "./db";
+import { isExpired, KEEP_OPTIONS } from "./retention";
 import type { Receipt } from "./types";
 
 type BackupItem = Omit<Receipt, "image" | "thumb"> & { image: string; thumb: string };
@@ -39,7 +40,9 @@ export async function importBackup(file: File): Promise<{ added: number; skipped
     if (have.has(it.id)) { skipped++; continue; }
     // Items without an OCR state wait for the background OCR, unless they already have text.
     const ocr = it.ocr ?? (it.text?.trim() ? "done" : undefined);
-    await saveReceipt({ ...it, text: it.text ?? "", ocr, image: await fromDataUrl(it.image), thumb: await fromDataUrl(it.thumb) });
+    // A receipt that is past its "Delete after" time is kept: the user asked to restore it.
+    const keepDays = KEEP_OPTIONS.some((o) => o.days === it.keepDays) && !isExpired(it) ? it.keepDays : undefined;
+    await saveReceipt({ ...it, text: it.text ?? "", ocr, keepDays, image: await fromDataUrl(it.image), thumb: await fromDataUrl(it.thumb) });
     added++;
   }
   return { added, skipped };

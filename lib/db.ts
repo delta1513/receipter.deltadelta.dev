@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from "idb";
+import { isExpired } from "./retention";
 import { receiptDate, type Receipt } from "./types";
 
 interface ReceipterDB extends DBSchema {
@@ -50,10 +51,19 @@ export async function deleteReceipt(id: string) {
   await (await dbPromise()).delete("receipts", id);
 }
 
-export async function setReceiptDate(id: string, date: number) {
+/** Delete every receipt whose "Delete after" time has passed. Returns how many were deleted. */
+export async function deleteExpiredReceipts(): Promise<number> {
   const db = await dbPromise();
-  const r = await db.get("receipts", id);
-  if (r) await db.put("receipts", { ...r, date });
+  const tx = db.transaction("receipts", "readwrite");
+  const now = Date.now();
+  let count = 0;
+  for (let cur = await tx.store.openCursor(); cur; cur = await cur.continue()) {
+    if (!isExpired(cur.value, now)) continue;
+    await cur.delete();
+    count++;
+  }
+  await tx.done;
+  return count;
 }
 
 /** Receipts that the background OCR has not read yet, oldest first. */

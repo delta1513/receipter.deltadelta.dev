@@ -7,6 +7,9 @@ export type WorkerOut =
   | { type: "ocred"; result: OcrJobResult }
   | { type: "error"; message: string };
 
+/** Days after the save time at which a receipt is deleted. */
+export type KeepDays = 30 | 90 | 365;
+
 export type Receipt = {
   id: string;
   createdAt: number;
@@ -23,6 +26,8 @@ export type Receipt = {
   quality?: number;
   /** OCR state. "done": text found. "none": OCR ran and found no text. Missing: OCR has not run yet. */
   ocr?: "done" | "none";
+  /** "Delete after" setting. Missing: never. */
+  keepDays?: KeepDays;
 };
 
 /** The date used to sort and group a receipt. */
